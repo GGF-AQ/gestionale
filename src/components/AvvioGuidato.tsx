@@ -177,8 +177,9 @@ export default function AvvioGuidato({ passo, onPasso, onVai, onPiuTardi, onConc
       corpo: (
         <>
           <p>
-            Le tipologie sono le categorie del materiale (corde, moschettoni, ancoraggi…). Creale prima degli articoli: ogni
-            articolo appartiene a una tipologia.
+            Le tipologie sono le categorie del materiale (corde, moschettoni, ancoraggi…). Ne trovi già una serie di uso
+            comune: controllale, modifica i nomi, aggiungi quelle che mancano ed elimina quelle che non ti servono (se non
+            hanno articoli). Ogni articolo appartiene a una tipologia.
           </p>
           <p className="text-slate-500">Tipologie presenti: {stato?.tipologie ?? '…'}.</p>
           <Vai pagina="tipologie" testo="Apri Tipologie articoli" />

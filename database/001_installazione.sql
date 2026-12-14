@@ -2483,6 +2483,13 @@ grant usage, select on all sequences in schema public to authenticated;
 grant select on public.configurazione_gruppo to anon;
 revoke insert, update on public.backup_dati from authenticated;
 
+-- =====================================================================
+-- Tipologie di articoli di uso comune (si possono modificare, aggiungere
+-- o eliminare dalla pagina Tipologie articoli)
+-- =====================================================================
+insert into public.tipologia_materiale(codice_tipologia, tipologia) values ('NCRACC', 'Ancoraggio acciaio'), ('NCRACI', 'Ancoraggio acciaio inox'), ('NCRALL', 'Ancoraggio alluminio'), ('CRRFSS', 'Carrucola flange fisse'), ('DPICSC', 'Casco'), ('CRDDNM', 'Corda dinamica'), ('CRDSTT', 'Corda statica'), ('CDNKVL', 'Cordino in kevlar'), ('DPICRL', 'Croll'), ('DPIDSC', 'Discensore'), ('FTTNYL', 'Fettuccia in nylon'), ('DPIFRN', 'Freno discensore'), ('DPIMBR', 'Imbrago'), ('DPILNG', 'Longe'), ('DPIMNG', 'Maniglia'), ('MSCACC', 'Moschettone acciaio'), ('MSCALL', 'Moschettone alluminio'), ('DPIPDL', 'Pedale'), ('SCCTBL', 'Sacco tubolare')
+on conflict (codice_tipologia) do nothing;
+
 -- Verifica finale
 select 'OK: installazione completata' as esito,
        (select count(*) from pg_tables where schemaname = 'public') as tabelle;

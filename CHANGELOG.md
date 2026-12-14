@@ -1,5 +1,15 @@
 # Novità
 
+## 1.3.0
+- Confronto dei dati tra due progetti: `database/strumenti/confronto_dati.sql`.
+- Tipologie di articoli di uso comune già presenti in un'installazione nuova (`001_installazione.sql`); per i progetti già installati `database/migrazioni/004_tipologie_iniziali.sql`.
+- Ripristino notturno facoltativo della demo (`database/demo/ripristino_automatico_demo.sql`).
+- Ambiente di dimostrazione: `database/demo/` (dati casuali, utenti demo, azzeramento) e `docs/DEMO.md`.
+- Trasferimento dei dati da un progetto Supabase a un altro: `database/strumenti/ripristino_da_backup.sql` e `docs/MIGRAZIONE.md`.
+
+## 1.2.2
+- Dopo l'accesso la configurazione del gruppo viene riletta: l'avvio guidato compare al primo accesso dell'admin anche se la pagina era stata aperta prima del login.
+
 ## 1.2.1
 - Installazione: lo script concede esplicitamente gli accessi dell'API ai dati, così funziona anche con l'opzione Supabase «Grant API access to new tables automatically» disattivata.
 - Guida di avvio: indicate le scelte da fare nella creazione del progetto Supabase (Data API e RLS).

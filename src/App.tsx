@@ -128,6 +128,12 @@ function AppInner() {
   /* Avvio guidato: si propone all'admin finché non viene concluso; «Più tardi» lo rimanda al prossimo accesso */
   const [avvio, setAvvio] = useState<{ stato: 'chiuso' | 'aperto' | 'ridotto'; passo: number }>({ stato: 'chiuso', passo: 0 });
   const avvioProposto = useRef(false);
+  /* dopo l'accesso si rilegge la configurazione: quella letta prima del login potrebbe essere incompleta */
+  const idUtente = session?.user?.id;
+  useEffect(() => {
+    if (idUtente) void ricaricaConfigurazione();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idUtente]);
   useEffect(() => {
     if (avvioProposto.current || loading || loadingRole || !session || !isAdmin) return;
     if (!config.avvio_completato) {

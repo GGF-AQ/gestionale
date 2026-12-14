@@ -30,18 +30,19 @@ order by 1;
 -- 2) confronta con lo stato attuale e, solo se serve, ripristina:
 --    ATTENZIONE: cancella la tabella e la ricarica dalla copia
 begin;
-set local session_replication_role = replica;   -- salta trigger e vincoli durante il caricamento
+alter table public.soci_periodi_attivita disable trigger user;   -- sospende i controlli dell'app durante il caricamento
 delete from public.soci_periodi_attivita;
 insert into public.soci_periodi_attivita
 select * from jsonb_populate_recordset(
   null::public.soci_periodi_attivita,
   (select contenuto -> 'soci_periodi_attivita' from public.backup_dati where id = 5));
+alter table public.soci_periodi_attivita enable trigger user;
 commit;
 ```
 
 Le tabelle sono collegate tra loro (soci, partecipanti, trasferimenti di materiale): ripristinarne una sola può lasciare incoerenze. Dopo ogni ripristino esegui `database/strumenti/integrita_dati.sql` e controlla che non ci siano righe ERRORE.
 
-**Ripristino da un file scaricato** (database perso): si crea un nuovo progetto con `database/001_installazione.sql` e si carica il contenuto delle tabelle dal file, nell'ordine corretto. È un'operazione da fare con assistenza.
+**Ripristino da un file scaricato** (database perso): si crea un nuovo progetto con `database/001_installazione.sql` e si carica il file con lo script `database/strumenti/ripristino_da_backup.sql`. Istruzioni complete in `docs/MIGRAZIONE.md`.
 
 ## Evitare la pausa del progetto
 Vedi la guida di avvio, sezione 12: l'automazione `.github/workflows/mantieni-attivo.yml` fa due richieste a settimana al database.
