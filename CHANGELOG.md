@@ -1,5 +1,8 @@
 # Novità
 
+## 1.3.1
+- Pianificazione: scegliendo lo stato «da pianificare» le date di inizio e di fine si cancellano in automatico; aggiunto il comando «Cancella la data» (da iPhone il campo data non si può svuotare).
+
 ## 1.3.0
 - Guida utente (`docs/GUIDA_UTENTE.md`).
 - Guida di avvio: collegamento di GitHub a Netlify, nome dell'app, chiavi nella schermata di creazione, verifica della visibilità pubblica del sito.

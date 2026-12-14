@@ -777,7 +777,21 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
             <div>
               <label className={labelClass}>Data di inizio</label>
               <input type="date" value={form.data_inizio} onChange={(e) => setForm((f) => ({ ...f, data_inizio: e.target.value }))} className={inputClass} />
-              <p className="text-xs text-slate-500 mt-1">Vuota = da definire</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Vuota = da definire
+                {form.data_inizio && (
+                  <>
+                    {' · '}
+                    <button
+                      type="button"
+                      onClick={() => setForm((f) => ({ ...f, data_inizio: '', data_fine: '', stato: 'da_pianificare' }))}
+                      className="underline text-blu-logo"
+                    >
+                      Cancella la data
+                    </button>
+                  </>
+                )}
+              </p>
             </div>
             <div>
               <label className={labelClass}>Data di fine</label>
@@ -789,7 +803,11 @@ export default function Pianificazione({ onApri, azione, onConsumaAzione }: Pian
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Stato</label>
-              <select value={form.stato} onChange={(e) => setForm((f) => ({ ...f, stato: e.target.value as StatoPianificazione }))} className={inputClass}>
+              <select value={form.stato} onChange={(e) => {
+                const stato = e.target.value as StatoPianificazione;
+                // «da pianificare» significa senza data: la data si cancella da sola
+                setForm((f) => (stato === 'da_pianificare' ? { ...f, stato, data_inizio: '', data_fine: '' } : { ...f, stato }));
+              }} className={inputClass}>
                 {STATI.map((s) => <option key={s} value={s}>{STATO_LABEL[s]}</option>)}
               </select>
               <p className="text-xs text-slate-500 mt-1">Senza data è «da pianificare»; con una data diventa «programmata»</p>
