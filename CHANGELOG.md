@@ -1,6 +1,8 @@
 # Novità
 
 ## 1.3.0
+- Guida utente (`docs/GUIDA_UTENTE.md`).
+- Guida di avvio: collegamento di GitHub a Netlify, nome dell'app, chiavi nella schermata di creazione, verifica della visibilità pubblica del sito.
 - Confronto dei dati tra due progetti: `database/strumenti/confronto_dati.sql`.
 - Tipologie di articoli di uso comune già presenti in un'installazione nuova (`001_installazione.sql`); per i progetti già installati `database/migrazioni/004_tipologie_iniziali.sql`.
 - Ripristino notturno facoltativo della demo (`database/demo/ripristino_automatico_demo.sql`).

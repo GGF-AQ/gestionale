@@ -53,19 +53,22 @@ Non copiare mai la chiave **service_role**.
 
 ## 7. Pubblica il sito su Netlify
 **Metodo consigliato (con GitHub, riceverai gli aggiornamenti):**
-1. Su GitHub premi **Fork** su questo repository.
-2. Su [netlify.com](https://www.netlify.com) crea un account → **Add new site** → **Import an existing project** → scegli GitHub e il tuo fork.
-3. Le impostazioni di build sono già nel file `netlify.toml`: non cambiarle.
-4. Prima di pubblicare apri **Environment variables** e aggiungi:
+1. **Su GitHub** premi **Fork** su questo repository: ottieni una copia nel tuo account.
+2. **Su [netlify.com](https://www.netlify.com)** crea un account (puoi accedere direttamente con GitHub) e vai su **Projects** → **Add new project** → **Import an existing project** (nelle versioni meno recenti: *Add new site*).
+3. **Collega GitHub a Netlify** (è Netlify che chiede l'accesso, non GitHub): scegli **GitHub**, poi **Authorize Netlify** e, se richiesto, scegli a quali repository dare accesso (basta il tuo fork). Se il fork non compare nell'elenco, usa **Configure the Netlify app on GitHub** e aggiungilo. Poi seleziona il repository.
+4. Le impostazioni di build sono già nel file `netlify.toml`: non cambiarle.
+5. **Nome e indirizzo dell'app:** nella schermata di configurazione puoi scegliere il **nome del progetto**: diventa l'indirizzo `nome-scelto.netlify.app`. Se il nome è già occupato, Netlify te lo dice: provane un altro. Puoi cambiarlo anche dopo (**Project configuration** → **General** → **Project details**) o collegare un dominio tuo (punto 10).
+6. **Chiavi di Supabase già in questa schermata:** apri **Environment variables** (prima di premere Deploy) e aggiungi:
    - `VITE_SUPABASE_URL` = il Project URL del punto 6
-   - `VITE_SUPABASE_ANON_KEY` = la chiave anon del punto 6
-5. (Facoltativo) Aggiungi anche `VITE_URL_SORGENTE` con l'indirizzo del tuo repository GitHub: in fondo al menu e nella pagina di accesso comparirà il link «Codice sorgente», come chiede la licenza AGPL se hai modificato il programma.
-6. Se la costruzione fallisce segnalando «secrets scanning», aggiungi la variabile `SECRETS_SCAN_OMIT_KEYS` = `VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY` (sono valori pubblici per progettazione). Non spuntare «contains secret values».
-7. Premi **Deploy**. Dopo qualche minuto hai un indirizzo del tipo `nome-casuale.netlify.app`.
+   - `VITE_SUPABASE_ANON_KEY` = la chiave pubblica del punto 6 (inizia con `sb_publishable_`, oppure la chiave *anon*)
+   Non spuntare «contains secret values». Se preferisci, puoi inserirle anche dopo da **Project configuration** → **Environment variables**, ma poi devi ripubblicare.
+7. (Facoltativo) Aggiungi anche `VITE_URL_SORGENTE` con l'indirizzo del tuo repository GitHub: in fondo al menu e nella pagina di accesso comparirà il link «Codice sorgente», come chiede la licenza AGPL se hai modificato il programma.
+8. Premi **Deploy**. Dopo qualche minuto hai l'indirizzo del sito. Se la costruzione fallisce segnalando «secrets scanning», aggiungi la variabile `SECRETS_SCAN_OMIT_KEYS` = `VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY` (sono valori pubblici per progettazione) e ripubblica.
+9. **Controlla che il sito sia pubblico.** Netlify può creare i progetti come *privati* (in questo caso solo i membri del tuo team di Netlify possono aprirli, e i soci vedono una pagina «non hai accesso»). Apri **Project configuration** → **General** → **Visitor access** → **Project visibility**, scegli **Public** e salva (oppure premi **Make public** quando compare, dopo il primo deploy riuscito). Prova poi ad aprire l'indirizzo da una finestra anonima del browser o dal telefono, senza essere collegato a Netlify: deve comparire la pagina di accesso dell'app. Se Netlify blocca la scelta di rendere pubblico, controlla nel team l'impostazione **Team settings** → **General** → **Visitor access** → **Default project visibility**.
 
-*Senza GitHub:* scarica il progetto, crea un file `.env` (copia di `.env.example`) con i due valori, esegui `npm install` e `npm run build`, poi trascina la cartella `dist` su Netlify (**Add new site** → **Deploy manually**).
+*Senza GitHub:* scarica il progetto, crea un file `.env` (copia di `.env.example`) con i due valori, esegui `npm install` e `npm run build`, poi trascina la cartella `dist` su Netlify (**Add new project** → **Deploy manually**).
 
-Se cambi le variabili dopo la pubblicazione, devi pubblicare di nuovo il sito (**Deploys** → **Trigger deploy**): le variabili entrano nell'app al momento della costruzione.
+Se cambi le variabili dopo la pubblicazione, devi pubblicare di nuovo il sito (**Deploys** → **Trigger deploy** → **Deploy project without cache**): le variabili entrano nell'app al momento della costruzione.
 
 ## 8. Indirizzo per Supabase
 In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inserisci l'indirizzo del sito Netlify (o il tuo dominio). Serve per i collegamenti nelle email, come il recupero password.
@@ -77,7 +80,7 @@ In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inse
    2. **nome del gruppo e quattro colori** (pagina Configurazione, poi «Salva nome e colori»);
    3. **due loghi in PNG** (massimo 2 MB ciascuno): uno per lo schermo, meglio quadrato e trasparente, e uno più largo per PDF e immagini;
    4. **permessi del magazzino** e visibilità della pagina Soci;
-   5. **tipologie di articoli** (corde, moschettoni, ancoraggi…);
+   5. **tipologie di articoli** (corde, moschettoni, ancoraggi…: ne trovi già una serie di uso comune, da controllare e adattare);
    6. **soci**, a partire da te, con anno di associazione;
    7. **collega il tuo account al tuo socio**;
    8. **magazzinieri**;
@@ -86,7 +89,7 @@ In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inse
 3. «Più tardi» (o la X) chiude la procedura e la ripropone al prossimo accesso; «Concludi» la nasconde. Si riapre sempre da **Configurazione → Avvio guidato**.
 4. Quando premi «Vai alla pagina», la procedura diventa un pulsante giallo in basso a destra: premilo per tornare al passo in cui eri.
 
-**Cosa devi vedere se è andato tutto bene:** accesso con il tuo admin; nome «Gestionale / Gruppo speleologico» e loghi neutri (è normale: li personalizzi nell'avvio guidato); nessun dato; in fondo al menu la versione (1.2.0 o successiva). Il nome dell'app e il sottotitolo non si modificano dalla pagina: cambia solo il nome del gruppo.
+**Cosa devi vedere se è andato tutto bene:** accesso con il tuo admin; nome «Gestionale / Gruppo speleologico» e loghi neutri (è normale: li personalizzi nell'avvio guidato); nessun dato; in fondo al menu la versione (1.3.0 o successiva); nella pagina Tipologie articoli una serie di tipologie di uso comune già presenti. Il nome dell'app e il sottotitolo non si modificano dalla pagina: cambia solo il nome del gruppo.
 
 ## 10. Dominio personalizzato (facoltativo)
 Netlify → **Domain management** → **Add a domain**. La via più semplice è un sottodominio (per esempio `gestionale.tuodominio.it`): aggiungi nel pannello del tuo provider un record **CNAME** verso l'indirizzo Netlify che ti viene indicato. Il certificato HTTPS è automatico e gratuito.
@@ -105,6 +108,7 @@ In fondo al menu laterale vedi la **versione dell'app** (e, su Netlify, le prime
 ## Problemi comuni
 | Sintomo | Causa probabile |
 | --- | --- |
+| Chi apre il sito vede una pagina di Netlify che dice «non hai accesso» | Il progetto Netlify è privato: rendilo pubblico (punto 7, passo 9) |
 | Pagina "Configurazione mancante" | Mancano le due variabili su Netlify (punto 7), oppure non hai ripubblicato dopo averle inserite |
 | Schermata di accesso senza nome e logo | Indirizzo o chiave sbagliati, oppure il progetto Supabase è in pausa |
 | "Invalid API key" | Chiave copiata male o di un altro progetto |
