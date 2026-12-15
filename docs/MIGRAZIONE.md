@@ -5,7 +5,7 @@ Serve, per esempio, quando un gruppo parte con un progetto di prova e poi vuole 
 Si trasferiscono soci (con i dati riservati), attività, progetti, magazzino, trasferimenti di materiale, pianificazione, tipologie, nome del gruppo e colori. **Non** si trasferiscono utenti e password, profili utente e loghi: vedi il punto 5.
 
 ## 1. Prepara il progetto di destinazione
-Segui la guida di avvio fino al punto 6 compreso (`docs/GUIDA_AVVIO.md`): progetto Supabase, `001_installazione.sql`, registrazioni bloccate, primo admin con `002_primo_admin.sql`, funzione `gestione-utenze`. Non inserire soci né altri dati: verrebbero sostituiti.
+Segui la guida di avvio fino al punto 6 compreso (`docs/GUIDA_AVVIO.md`): progetto Supabase, `001_installazione.sql`, registrazioni bloccate, primo admin con `002_primo_admin.sql`, funzione `gestione-utenze`. Non dimenticare il punto 5 (la funzione `gestione-utenze`): non si trasferisce con i dati e senza di essa non si possono creare utenze. Non inserire soci né altri dati: verrebbero sostituiti.
 
 ## 2. Crea il file di backup dal progetto di origine
 1. Accedi all'app collegata al **progetto di origine** come admin.

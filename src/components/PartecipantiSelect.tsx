@@ -14,6 +14,7 @@ interface PartecipantiSelectProps {
 export default function PartecipantiSelect({ value, onChange }: PartecipantiSelectProps) {
   const [soci, setSoci] = useState<Socio[]>([]);
   const [tuttiLabel, setTuttiLabel] = useState<Set<string>>(new Set());
+  const [ospitiNoti, setOspitiNoti] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +32,30 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
       .select('label_socio')
       .then(({ data }) =>
         setTuttiLabel(new Set((data ?? []).map((r: { label_socio: string | null }) => (r.label_socio ?? '').trim().toLowerCase()))));
+    // ospiti già inseriti in attività, progetti, uscite e pianificazione: si riproporranno, dal più frequente
+    Promise.all(
+      ['attivita', 'progetti', 'uscite_di_progetto', 'pianificazione'].map((t) =>
+        supabase.from(t).select('ospiti_partecipanti').not('ospiti_partecipanti', 'is', null),
+      ),
+    ).then((risposte) => {
+      const conteggio = new Map<string, { nome: string; n: number }>();
+      for (const r of risposte) {
+        for (const riga of (r.data ?? []) as { ospiti_partecipanti: string[] | null }[]) {
+          for (const nome of riga.ospiti_partecipanti ?? []) {
+            const chiave = nome.trim().toLowerCase();
+            if (!chiave) continue;
+            const voce = conteggio.get(chiave) ?? { nome: nome.trim(), n: 0 };
+            voce.n += 1;
+            conteggio.set(chiave, voce);
+          }
+        }
+      }
+      setOspitiNoti(
+        [...conteggio.values()]
+          .sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' }))
+          .map((v) => v.nome),
+      );
+    });
   }, []);
 
   useEffect(() => {
@@ -52,10 +77,19 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
   }, [soci, search, value]);
 
   const nuovoOspite = search.trim();
+  const ospitiProposti = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const giaScelti = new Set(value.map((v) => v.toLowerCase()));
+    const elenco = ospitiNoti.filter(
+      (o) => !giaScelti.has(o.toLowerCase()) && !tuttiLabel.has(o.toLowerCase()) && (!q || o.toLowerCase().includes(q)),
+    );
+    return q ? elenco : elenco.slice(0, 8);
+  }, [ospitiNoti, search, value, tuttiLabel]);
   const ospiteProponibile =
     nuovoOspite.length > 1 &&
     !value.some((v) => v.toLowerCase() === nuovoOspite.toLowerCase()) &&
-    !tuttiLabel.has(nuovoOspite.toLowerCase());
+    !tuttiLabel.has(nuovoOspite.toLowerCase()) &&
+    !ospitiNoti.some((o) => o.toLowerCase() === nuovoOspite.toLowerCase());
 
   const aggiungi = (label: string) => {
     label = label.trim();
@@ -109,6 +143,7 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
                   e.preventDefault();
                   const primo = filtered[0];
                   if (primo?.label_socio) aggiungi(primo.label_socio);
+                  else if (ospitiProposti[0]) aggiungi(ospitiProposti[0]);
                   else if (ospiteProponibile) aggiungi(nuovoOspite);
                 }
               }}
@@ -117,7 +152,7 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
             />
           </div>
           <ul className="max-h-52 overflow-y-auto">
-            {filtered.length === 0 && !ospiteProponibile && (
+            {filtered.length === 0 && ospitiProposti.length === 0 && !ospiteProponibile && (
               <li className="px-4 py-3 text-sm text-slate-400">Nessun socio attivo trovato.</li>
             )}
             {ospiteProponibile && (
@@ -126,6 +161,26 @@ export default function PartecipantiSelect({ value, onChange }: PartecipantiSele
                 className="px-4 py-2.5 cursor-pointer text-sm hover:bg-giallo-sfondo transition border-b border-slate-100"
               >
                 <span className="text-slate-800">Aggiungi «{nuovoOspite}» come ospite esterno</span>
+              </li>
+            )}
+            {ospitiProposti.length > 0 && (
+              <li className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 bg-slate-50">
+                Ospiti già inseriti
+              </li>
+            )}
+            {ospitiProposti.map((o) => (
+              <li
+                key={`ospite-${o}`}
+                onClick={() => aggiungi(o)}
+                className="px-4 py-2.5 cursor-pointer text-sm hover:bg-giallo-sfondo transition"
+              >
+                <span className="text-slate-800">{o}</span>
+                <span className="ml-2 text-xs text-slate-400">ospite</span>
+              </li>
+            ))}
+            {ospitiProposti.length > 0 && filtered.length > 0 && (
+              <li className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400 bg-slate-50">
+                Soci
               </li>
             )}
             {filtered.map((s) => (

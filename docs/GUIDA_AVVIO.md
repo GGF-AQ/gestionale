@@ -43,6 +43,9 @@ Serve per creare le utenze degli altri soci dalla pagina Soci.
 2. Nome: `gestione-utenze` (esattamente così).
 3. Cancella l'esempio, incolla il contenuto di `supabase/functions/gestione-utenze/index.ts` e premi **Deploy**.
 4. Lascia attiva l'opzione di verifica del login (*Verify JWT*).
+5. Controlla che `gestione-utenze` compaia nell'elenco **Edge Functions** con stato attivo. Le chiavi che servono alla funzione (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) le fornisce Supabase da solo: non devi inserire nulla.
+
+La funzione appartiene al singolo progetto: **va pubblicata di nuovo in ogni progetto Supabase** (anche in uno nuovo creato per una migrazione o per la demo) e non si trasferisce con i dati. Se manca, creando un'utenza dalla pagina Soci compare un errore.
 
 ## 6. Copia indirizzo e chiave pubblica
 Nella pagina iniziale (**Home**) del progetto, subito sotto il nome, trovi già **Project URL** e la chiave pubblica: puoi copiarli da lì. In alternativa: **Project Settings** → **API Keys** (o *API*). Copia
@@ -114,6 +117,7 @@ In fondo al menu laterale vedi la **versione dell'app** (e, su Netlify, le prime
 | "Invalid API key" | Chiave copiata male o di un altro progetto |
 | «permission denied for table…» dopo il login | Lo script `001_installazione.sql` non è stato eseguito per intero (rilancialo: si può ripetere solo su un database vuoto, altrimenti esegui solo il blocco finale «Accesso dell'API ai dati») |
 | Dopo il login non vedi nulla / non sei admin | Lo script `002_primo_admin.sql` non è stato eseguito o l'email non coincide |
+| Creando un'utenza: errore 500 (internal server error) | Mancano i permessi della funzione: esegui `database/migrazioni/005_permessi_funzione_utenze.sql`. Se l'email risulta poi «già registrata», eliminala da Authentication → Users e riprova |
 | Errore creando un'utenza | La funzione `gestione-utenze` non è pubblicata (punto 5) o non ha questo esatto nome |
 | Il sito si aggiorna ma i dati sembrano di un altro gruppo | Stai usando le variabili di un altro progetto: controlla il punto 7 |
 

@@ -3,6 +3,7 @@ import { Lock, Mail, Loader2, LogIn } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useConfigurazione } from '@/lib/ConfigurazioneContext';
 import InfoVersione from '@/components/InfoVersione';
+import { ACCOUNT_DEMO } from '@/lib/demo';
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -95,6 +96,31 @@ export default function Login() {
             </button>
           </form>
         </div>
+
+        {ACCOUNT_DEMO.length > 0 && (
+          <div className="mt-5 rounded-2xl bg-white/80 border border-blu-logo/10 p-4 text-sm text-blu-logo">
+            <p className="font-semibold mb-2">Versione di prova: usa uno di questi accessi</p>
+            <ul className="space-y-2">
+              {ACCOUNT_DEMO.map((a) => (
+                <li key={a.email} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{a.ruolo}</p>
+                    <p className="text-xs text-blu-logo/70 break-all">{a.email}</p>
+                    {a.password && <p className="text-xs text-blu-logo/70">Password: {a.password}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setEmail(a.email); setPassword(a.password); }}
+                    className="shrink-0 px-3 py-1.5 rounded-lg bg-giallo-logo text-blu-logo text-xs font-semibold hover:brightness-95"
+                  >
+                    Compila
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-blu-logo/60 mt-3">Dati inventati: puoi provare tutto, la demo si ripristina ogni notte.</p>
+          </div>
+        )}
 
         <p className="text-center text-blu-logo/50 text-xs mt-6">
           Solo membri autorizzati. Nessuna registrazione pubblica.

@@ -15,10 +15,12 @@ begin
   end if;
   perform public.demo_azzera();
   perform public.demo_carica();
-  -- ricollega i due account demo a due soci
+  -- ricollega gli account demo ai soci (il secondo socio e' un magazziniere)
   update public.profili_utenti set id_socio = (select min(id_socio) from public.soci)
    where user_id = (select id from auth.users where email = 'demo-admin@example.org');
   update public.profili_utenti set id_socio = (select id_socio from public.soci order by id_socio offset 1 limit 1)
+   where user_id = (select id from auth.users where email = 'demo-magazziniere@example.org');
+  update public.profili_utenti set id_socio = (select id_socio from public.soci order by id_socio offset 2 limit 1)
    where user_id = (select id from auth.users where email = 'demo-utente@example.org');
 end
 $rip$;

@@ -2482,6 +2482,10 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant usage, select on all sequences in schema public to authenticated;
 grant select on public.configurazione_gruppo to anon;
 revoke insert, update on public.backup_dati from authenticated;
+-- la funzione gestione-utenze lavora come service_role: senza questi permessi la creazione delle utenze fallisce con errore 500
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
 
 -- =====================================================================
 -- Tipologie di articoli di uso comune (si possono modificare, aggiungere

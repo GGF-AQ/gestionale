@@ -326,7 +326,20 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
 
   const chiamaUtenze = async (body: Record<string, unknown>): Promise<{ ok?: boolean; password_temporanea?: string; errore?: string }> => {
     const { data, error } = await supabase.functions.invoke('gestione-utenze', { body });
-    if (error) return { errore: error.message };
+    if (error) {
+      // se la funzione risponde con un errore, il messaggio vero sta nel corpo della risposta
+      let messaggio = error.message;
+      const ctx = (error as { context?: { json?: () => Promise<{ errore?: string }>; status?: number } }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const corpo = await ctx.json();
+          if (corpo?.errore) messaggio = corpo.errore;
+        } catch {
+          if (ctx.status === 404) messaggio = 'La funzione «gestione-utenze» non è installata in questo progetto Supabase.';
+        }
+      }
+      return { errore: messaggio };
+    }
     if (!data || typeof data !== 'object') return { errore: 'Risposta inattesa dal server.' };
     return data as { ok?: boolean; password_temporanea?: string; errore?: string };
   };

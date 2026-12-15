@@ -1,5 +1,12 @@
 # Novità
 
+## 1.3.2
+- Partecipanti: gli ospiti già inseriti in attività, progetti, uscite e pianificazione vengono riproposti (prima i più frequenti) quando si aggiungono i partecipanti.
+- Soci: se la creazione di un'utenza fallisce, l'app mostra il messaggio vero del server invece di «Edge Function returned a non-2xx status code».
+- `database/strumenti/trova_socio_generico.sql`: elenca dove compare un socio segnaposto (per esempio «Altro, esterno gruppo») per sostituirlo con la persona vera.
+- Installazione: permessi per la funzione `gestione-utenze` (senza di essi la creazione di un'utenza dava errore 500 nei progetti creati con «Grant API access to new tables automatically» disattivata). Per i progetti già installati: `database/migrazioni/005_permessi_funzione_utenze.sql`.
+- Demo: terzo utente `demo-magazziniere@example.org` e riquadro con gli accessi di prova (utente e magazziniere, non l'admin) nella pagina di accesso, attivo solo con `VITE_MODALITA_DEMO=1`.
+
 ## 1.3.1
 - Pianificazione: scegliendo lo stato «da pianificare» le date di inizio e di fine si cancellano in automatico; aggiunto il comando «Cancella la data» (da iPhone il campo data non si può svuotare).
 

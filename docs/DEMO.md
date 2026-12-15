@@ -6,17 +6,22 @@ Un sito dove chiunque può provare il gestionale con dati inventati, senza tocca
 - Un **progetto Supabase dedicato** alla demo (mai quello del gruppo).
 - Un **sito Netlify dedicato**, collegato allo stesso repository ma con le variabili del progetto demo.
 - Dati casuali creati da `database/demo/dati_demo.sql`: 24 soci con nomi e contatti fittizi, attività degli ultimi 14 mesi, 4 progetti con uscite, magazzino con circa 40 articoli, materiale in giro e qualche voce di pianificazione.
-- Due utenti: uno **utente** (può essere pubblicato) e un **admin** (da dare solo a chi vuole provare anche Configurazione e Soci).
+- Tre utenti: un **utente** e un **magazziniere** (le cui credenziali compaiono nella pagina di accesso della demo) e un **admin** (da dare solo a chi vuole provare anche Configurazione e Soci).
 
 Il piano gratuito di Supabase ammette 2 progetti attivi: se ne hai già due, usa per la demo il progetto della prova da zero, oppure metti in pausa quello che non ti serve.
 
 ## Passi
 1. **Nuovo progetto Supabase** e database: punti 1–5 di `docs/GUIDA_AVVIO.md` (progetto, `001_installazione.sql`, registrazioni bloccate, funzione `gestione-utenze`).
-2. **Utenti:** Authentication → Users → Add user (spunta «Auto Confirm User»): `demo-admin@example.org` e `demo-utente@example.org`, con le password che vuoi pubblicare o consegnare.
-3. **Dati:** SQL Editor → esegui `database/demo/dati_demo.sql`, poi `database/demo/utenti_demo.sql` (assegna i ruoli e collega i due account a due soci).
-4. **Sito:** Netlify → nuovo sito dallo stesso repository → variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` del progetto demo → Deploy. Facoltativo: `VITE_URL_SORGENTE`.
+2. **Utenti:** Authentication → Users → Add user (spunta «Auto Confirm User»): `demo-admin@example.org`, `demo-utente@example.org` e `demo-magazziniere@example.org`, con le password che vuoi. Password diverse per l'admin e per gli altri due.
+3. **Dati:** SQL Editor → esegui `database/demo/dati_demo.sql`, poi `database/demo/utenti_demo.sql` (assegna i ruoli e collega i tre account a tre soci; quello del magazziniere è un socio inserito tra i magazzinieri).
+4. **Sito:** Netlify → nuovo sito dallo stesso repository → variabili `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` del progetto demo. Per mostrare gli accessi di prova nella pagina di accesso aggiungi anche:
+   - `VITE_MODALITA_DEMO` = `1`
+   - `VITE_DEMO_PASSWORD_UTENTE` = la password di `demo-utente@example.org`
+   - `VITE_DEMO_PASSWORD_MAGAZZINIERE` = la password di `demo-magazziniere@example.org`
+
+   Poi **Deploy**. Facoltativo: `VITE_URL_SORGENTE`. L'account admin non compare mai nella pagina. Senza `VITE_MODALITA_DEMO` il riquadro non esiste: sui siti veri non appare.
 5. **Supabase → Authentication → URL Configuration → Site URL:** indirizzo del sito demo.
-6. Controlla l'accesso con i due utenti e scrivi le credenziali nella pagina o nel repository che presenta la demo.
+6. Controlla l'accesso con i tre utenti dal riquadro della pagina di accesso (pulsante «Compila»).
 
 ## Se riusi un progetto che conteneva dati veri
 Succede, per esempio, dopo una migrazione: il vecchio progetto diventa la demo. Fai in quest'ordine e non saltare i controlli.
@@ -41,7 +46,7 @@ Chi prova può modificare i dati. Il ripristino **non è automatico**, a meno ch
 
 **A mano:** SQL Editor → `database/demo/azzera_demo.sql`, poi `dati_demo.sql` e `utenti_demo.sql`. Le date sono relative a oggi, quindi i dati risultano sempre recenti.
 
-**Ogni notte (consigliato):** dopo aver eseguito una volta i tre script sopra, esegui `database/demo/ripristino_automatico_demo.sql`. Programma con `pg_cron`, già incluso in Supabase, un ripristino ogni giorno alle 03:00 UTC (04:00 in inverno, 05:00 in estate in Italia): cancella i dati, li ricrea e ricollega i due account demo. Non servono password o chiavi esterne perché il lavoro gira dentro il database. La funzione si rifiuta di partire se il nome del gruppo non è «Gruppo Demo». Per fermarla: `select cron.unschedule('ripristino-demo');`.
+**Ogni notte (consigliato):** dopo aver eseguito una volta i tre script sopra, esegui `database/demo/ripristino_automatico_demo.sql`. Programma con `pg_cron`, già incluso in Supabase, un ripristino ogni giorno alle 03:00 UTC (04:00 in inverno, 05:00 in estate in Italia): cancella i dati, li ricrea e ricollega i tre account demo. Non servono password o chiavi esterne perché il lavoro gira dentro il database. La funzione si rifiuta di partire se il nome del gruppo non è «Gruppo Demo». Per fermarla: `select cron.unschedule('ripristino-demo');`.
 
 `azzera_demo.sql` **cancella tutto**: usalo solo sul progetto demo. `dati_demo.sql` rifiuta di partire se trova già dei soci.
 
