@@ -13,7 +13,7 @@ language plpgsql security definer set search_path = public, pg_temp
 as $demo$
 declare
   nomi text[] := array['Luca','Marta','Paolo','Giulia','Andrea','Sara','Matteo','Elena','Davide','Chiara','Marco','Laura','Simone','Anna','Giorgio','Francesca','Stefano','Valentina','Riccardo','Silvia','Fabio','Irene','Nicola','Elisa'];
-  cognomi text[] := array['Bianchi','Conti','Ferri','Galli','Marini','Neri','Orsini','Pellegrini','Riva','Sala','Testa','Vitali','Zanetti','Barbieri','Caruso','Donati','Fabbri','Gentile','Leone','Monti','Palumbo','Rinaldi','Serra','Villa'];
+  cognomi text[] := array['Bianchi','Conti','Ferri','Galli','Marini','Neri','Orsini','Pellegrini','Riva','Sala','Testa','Vitali','Zanetti','Bellini','Caruso','Donati','Fabbri','Gentile','Leone','Monti','Palumbo','Rinaldi','Serra','Villa'];
   luoghi text[] := array['Abisso Fantasma','Grotta dei Tre Camini','Buco della Volpe','Grotta del Torrente','Pozzo delle Nebbie','Grotta Azzurra','Abisso del Larice','Grotta della Sorgente','Inghiottitoio di Valle','Grotta del Camoscio','Buco del Vento','Grotta dei Cristalli'];
   tipi_att text[] := array['Accompagnamento','Battuta di zona','Esplorazione/scavo','Fotografia','Gita Sezionale','Palestra','Ricerca scientifica','Rilievo','Uscita ricreativa'];
   tipi_prog text[] := array['Esplorazione/scavo','Rilievo','Ricerca scientifica','Corso'];

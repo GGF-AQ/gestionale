@@ -1,5 +1,9 @@
 # Novità
 
+## 1.3.4
+- Uscita: il pulsante «Esci» chiude solo la sessione del browser in uso (prima chiudeva anche quelle degli altri dispositivi con lo stesso utente, cosa scomoda nella demo con account condivisi) e svuota comunque il login locale se il server non risponde come previsto, per esempio dietro un filtro di rete.
+- Demo: sostituito un cognome dell'elenco dei dati inventati (`database/demo/dati_demo.sql`). Nessuna modifica al database: chi ha già una demo non deve fare nulla.
+
 ## 1.3.3
 - Documentazione: guida di avvio con i passi per usare un dominio proprio (record CNAME, certificato HTTPS) e per impostare Site URL e Redirect URLs in Supabase; nel README l'indirizzo di una demo pubblica come esempio e un contatto per domande generali.
 - Repository: aggiunti `.gitignore` e `.env.example` (mancavano) e rimosse tre copie vecchie di README, SECURITY e CONTRIBUTING rimaste in `src/lib/`.

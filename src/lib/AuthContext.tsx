@@ -45,7 +45,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    // Si chiude solo la sessione di questo browser ('local'): con l'uscita globale chi preme «Esci»
+    // disconnetterebbe tutti gli altri dispositivi dello stesso utente (nella demo gli account sono condivisi).
+    let errore: unknown = null;
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      errore = error;
+    } catch (e) {
+      errore = e;
+    }
+    // Se il server non risponde come previsto (rete con filtri, sessione già chiusa) il login locale
+    // resterebbe e il pulsante sembrerebbe non fare nulla: lo si svuota comunque.
+    if (errore) {
+      try {
+        Object.keys(window.localStorage)
+          .filter((k) => k.startsWith('sb-') && k.includes('-auth-token'))
+          .forEach((k) => window.localStorage.removeItem(k));
+      } catch {
+        /* archivio del browser non disponibile: si azzera almeno lo stato in memoria */
+      }
+    }
+    setSession(null);
   };
 
   return (
