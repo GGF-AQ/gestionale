@@ -3,6 +3,7 @@
 Un sito dove chiunque può provare il gestionale con dati inventati, senza toccare quelli di un gruppo reale.
 
 ## Come è fatto
+- Esempio di demo pubblica: <https://demogic.speleopop.it> (l'indirizzo è solo un esempio: la tua avrà il suo).
 - Un **progetto Supabase dedicato** alla demo (mai quello del gruppo).
 - Un **sito Netlify dedicato**, collegato allo stesso repository ma con le variabili del progetto demo.
 - Dati casuali creati da `database/demo/dati_demo.sql`: 24 soci con nomi e contatti fittizi, attività degli ultimi 14 mesi, 4 progetti con uscite, magazzino con circa 40 articoli, materiale in giro e qualche voce di pianificazione.

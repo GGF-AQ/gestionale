@@ -74,7 +74,11 @@ Non copiare mai la chiave **service_role**.
 Se cambi le variabili dopo la pubblicazione, devi pubblicare di nuovo il sito (**Deploys** → **Trigger deploy** → **Deploy project without cache**): le variabili entrano nell'app al momento della costruzione.
 
 ## 8. Indirizzo per Supabase
-In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inserisci l'indirizzo del sito Netlify (o il tuo dominio). Serve per i collegamenti nelle email, come il recupero password.
+In Supabase: **Authentication** → **URL Configuration**:
+- **Site URL**: l'indirizzo del tuo sito (per esempio `https://gestionale.tuo-dominio.example`, oppure quello `.netlify.app`);
+- **Redirect URLs**: aggiungi lo stesso indirizzo, seguito da `/**` (`https://gestionale.tuo-dominio.example/**`).
+
+Serve per i collegamenti nelle email (inviti, conferme): se l'indirizzo è sbagliato o manca, non funzionano dal tuo sito. Se in seguito cambi indirizzo (per esempio con un dominio proprio, punto 10) ripeti questo passaggio.
 
 ## 9. Primo accesso e avvio guidato
 1. Apri il sito e accedi con l'email e la password del punto 4.
@@ -95,7 +99,14 @@ In Supabase: **Authentication** → **URL Configuration** → **Site URL**: inse
 **Cosa devi vedere se è andato tutto bene:** accesso con il tuo admin; nome «Gestionale / Gruppo speleologico» e loghi neutri (è normale: li personalizzi nell'avvio guidato); nessun dato; in fondo al menu la versione (1.3.0 o successiva); nella pagina Tipologie articoli una serie di tipologie di uso comune già presenti. Il nome dell'app e il sottotitolo non si modificano dalla pagina: cambia solo il nome del gruppo.
 
 ## 10. Dominio personalizzato (facoltativo)
-Netlify → **Domain management** → **Add a domain**. La via più semplice è un sottodominio (per esempio `gestionale.tuodominio.it`): aggiungi nel pannello del tuo provider un record **CNAME** verso l'indirizzo Netlify che ti viene indicato. Il certificato HTTPS è automatico e gratuito.
+Il sito funziona già con l'indirizzo `.netlify.app`. Se vuoi un indirizzo tuo, il modo più semplice è un sottodominio, per esempio `gestionale.tuo-dominio.example` (gli indirizzi di questa guida sono solo esempi: usa i tuoi).
+1. **Netlify** → il tuo sito → **Domain management** → **Add a domain**: scrivi `gestionale.tuo-dominio.example`.
+2. **Presso chi gestisce il tuo dominio** (il provider DNS) crea un record **CNAME**: nome `gestionale`, valore l'indirizzo `.netlify.app` del tuo sito (Netlify te lo mostra).
+3. Aspetta che Netlify riconosca il dominio e attiva il certificato **HTTPS**: è automatico e gratuito.
+4. **Supabase** → Authentication → URL Configuration: aggiorna **Site URL** e **Redirect URLs** con il nuovo indirizzo (punto 8).
+5. Controlla le variabili su Netlify: se usi `VITE_URL_SORGENTE`, deve restare l'indirizzo del tuo repository. Non serve altro: la funzione `gestione-utenze` accetta richieste da qualsiasi indirizzo e il file `netlify.toml` non contiene reindirizzamenti legati a un dominio, quindi si usa così com'è.
+
+Lo stesso vale per qualunque altro hosting statico.
 
 ## 11. Controllo finale
 In Supabase SQL Editor esegui `database/strumenti/integrita_dati.sql`. Non devono comparire righe **ERRORE**: le righe INFO sono solo promemoria (per esempio i soci ancora senza dati).

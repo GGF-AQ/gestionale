@@ -1,5 +1,10 @@
 # Novità
 
+## 1.3.3
+- Documentazione: guida di avvio con i passi per usare un dominio proprio (record CNAME, certificato HTTPS) e per impostare Site URL e Redirect URLs in Supabase; nel README l'indirizzo di una demo pubblica come esempio e un contatto per domande generali.
+- Repository: aggiunti `.gitignore` e `.env.example` (mancavano) e rimosse tre copie vecchie di README, SECURITY e CONTRIBUTING rimaste in `src/lib/`.
+- Nessuna modifica al database: per chi è alla 1.3.2 basta aggiornare il sito.
+
 ## 1.3.2
 - Partecipanti: gli ospiti già inseriti in attività, progetti, uscite e pianificazione vengono riproposti (prima i più frequenti) quando si aggiungono i partecipanti.
 - Soci: se la creazione di un'utenza fallisce, l'app mostra il messaggio vero del server invece di «Edge Function returned a non-2xx status code».

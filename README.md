@@ -10,6 +10,9 @@ Funziona da browser, anche da telefono. Ogni gruppo ha **il proprio database** e
 - Un account [GitHub](https://github.com) (consigliato, per ricevere gli aggiornamenti).
 - Nessun server da gestire. Costo: 0 € (un dominio proprio è facoltativo).
 
+## Provalo
+Demo pubblica con dati inventati, per esempio: <https://demogic.speleopop.it>. Si può esplorare senza registrarsi (gli accessi di prova sono nella pagina di accesso). Per creare una demo tutta tua: `docs/DEMO.md`.
+
 ## Come iniziare
 Segui la **[guida di avvio](docs/GUIDA_AVVIO.md)**: circa un'ora, senza scrivere codice. In breve:
 1. crei un progetto Supabase e incolli `database/001_installazione.sql`;
@@ -44,7 +47,7 @@ npm run typecheck && npm run build
 Non usare le Issue pubbliche: su GitHub apri la scheda **Security → Report a vulnerability** del repository. La segnalazione resta privata. Vedi [SECURITY.md](SECURITY.md).
 
 ## Contribuire
-Segnalazioni, idee e modifiche sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUTING.md). Le novità di ogni versione sono nel [CHANGELOG](CHANGELOG.md).
+Segnalazioni, idee e modifiche sono benvenute: vedi [CONTRIBUTING.md](CONTRIBUTING.md). Le novità di ogni versione sono nel [CHANGELOG](CHANGELOG.md). Per domande generali: info@speleopop.it.
 
 ## Licenza
 Copyright (C) 2026 POPORNI
