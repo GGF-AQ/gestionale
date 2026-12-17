@@ -7,6 +7,7 @@ più poche modifiche del GGFAQ, tenute sul ramo git `ggfaq`:
 | --- | --- |
 | Caratteri e colori GGFAQ | `src/ggfaq/ggfaq.css` + `src/ggfaq/fonts/` (riga di import in `src/main.tsx`) |
 | Logo GGFAQ predefinito | `public/icona.png`, `public/logo.png`, `public/caricamento.png` |
+| Pubblicazione su GitHub Pages + aggiornamento dagli autori | `.github/workflows/ggfaq-pubblica.yml` |
 | Pubblicazione in `www.ggfaq.it/gestionale/` | `base` in `vite.config.ts`, `BASE_URL` in `src/App.tsx`, `src/components/PageLoader.tsx`, `src/lib/gruppo.ts` |
 
 Valori da mettere nella pagina **Configurazione** del gestionale (salvati su Supabase, hanno la precedenza):
