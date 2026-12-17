@@ -47,13 +47,13 @@ const urlPubblico = (c: ConfigGruppo): string | null =>
     : null;
 
 /* Logo per schermo, icona del browser e schermata di accesso */
-export const urlLogo = (c: ConfigGruppo = corrente): string => urlPubblico(c) ?? '/icona.png';
+export const urlLogo = (c: ConfigGruppo = corrente): string => urlPubblico(c) ?? `${import.meta.env.BASE_URL}icona.png`;
 
 /* Logo per PDF e immagini */
 export const urlLogoStampa = (c: ConfigGruppo = corrente): string =>
   c.logo_stampa_file
     ? `${supabase.storage.from('logo-gruppo').getPublicUrl(c.logo_stampa_file).data.publicUrl}?v=${c.logo_stampa_versione}`
-    : urlPubblico(c) ?? '/logo.png';
+    : urlPubblico(c) ?? `${import.meta.env.BASE_URL}logo.png`;
 
 export const etichettaApp = (c: ConfigGruppo = corrente): string => `${c.nome_app} · ${c.sottotitolo}`;
 

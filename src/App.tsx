@@ -169,7 +169,7 @@ function AppInner() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-blu-sfondo gap-4">
         <img
-          src="/caricamento.png"
+          src={`${import.meta.env.BASE_URL}caricamento.png`}
           alt="Caricamento"
           className="w-32 h-32 object-contain animate-pulse"
         />

@@ -1,0 +1,27 @@
+/* ==========================================================================
+   Stile GGFAQ per il Gestionale Speleo (personalizzazione locale del Gruppo Grotte e Forre L'Aquila).
+   Sta tutto qui, cosi' gli aggiornamenti degli autori (GitHub poporni/GIC-gestionale-speleo)
+   si uniscono senza conflitti. Caricato da src/main.tsx dopo index.css.
+   Caratteri: gli stessi del sito www.ggfaq.it, dentro l'app (nessuna richiesta a Google), licenza OFL.
+   ========================================================================== */
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("./fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("./fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype"); font-weight: 500 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible"; src: url("./fonts/AtkinsonHyperlegible-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("./fonts/BarlowCondensed-SemiBold.ttf") format("truetype"); font-weight: 500 800; font-style: normal; font-display: swap; }
+
+/* Colori di partenza (roccia, calcare, luce frontale). Quelli salvati nella pagina
+   Configurazione del gestionale hanno la precedenza: vanno impostati li' (vedi LEGGIMI.md). */
+:root {
+  --giallo-logo: 242 194 48;
+  --giallo-sfondo: 251 239 196;
+  --blu-logo: 34 48 46;
+  --blu-sfondo: 228 232 228;
+}
+
+html, body, .font-sans, button, input, select, textarea {
+  font-family: "Atkinson Hyperlegible", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
+h1, h2, h3 {
+  font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: 0.01em;
+}
