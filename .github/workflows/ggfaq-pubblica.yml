@@ -1,0 +1,120 @@
+# GGFAQ - pubblica il gestionale su GitHub Pages e, a richiesta, prende prima le novita' degli autori.
+# (Personalizzazione del Gruppo Grotte e Forre "F. De Marchi" - CAI L'Aquila; vedi src/ggfaq/LEGGIMI.md)
+#
+# Come si usa (scheda Actions > "GGFAQ - aggiorna e pubblica il gestionale" > Run workflow):
+#   - "Prendi prima le novita' degli autori": unisce l'ultima versione di poporni/GIC-gestionale-speleo
+#     tenendo lo stile GGFAQ, poi compila e pubblica.
+#   - Se la nuova versione chiede modifiche al database si ferma SENZA cambiare niente ed elenca i file SQL:
+#     eseguili su Supabase, poi rilancia spuntando "Ho gia' eseguito ... le nuove migrazioni".
+# Si avvia da solo anche a ogni modifica salvata sul ramo main (ricompila e ripubblica).
+#
+# Servono i Secrets del repository (Settings > Secrets and variables > Actions), gli stessi di mantieni-attivo.yml:
+#   SUPABASE_URL        es. https://xxxxxxxx.supabase.co
+#   SUPABASE_ANON_KEY   la chiave anon / publishable (mai la service_role)
+# e Settings > Pages > Source = "GitHub Actions".
+name: GGFAQ - aggiorna e pubblica il gestionale
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      aggiorna:
+        description: "Prendi prima le novita' degli autori"
+        type: boolean
+        default: true
+      migrazioni_fatte:
+        description: "Ho gia' eseguito su Supabase le nuove migrazioni SQL (solo se richiesto)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pubblica-gestionale
+  cancel-in-progress: false
+
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unisci le novita' degli autori
+        if: github.event_name == 'workflow_dispatch' && inputs.aggiorna
+        env:
+          AUTORI: https://github.com/poporni/GIC-gestionale-speleo.git
+          MIGRAZIONI_FATTE: ${{ inputs.migrazioni_fatte }}
+          RAMO: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add autori "$AUTORI"
+          git fetch --quiet autori main
+          if [ -z "$(git log --oneline HEAD..autori/main)" ]; then
+            echo "Nessuna novita' dagli autori: ripubblico la versione attuale."
+            exit 0
+          fi
+          echo "Novita' degli autori:"; git log --oneline HEAD..autori/main
+          nuove=$(git diff --name-only --diff-filter=A HEAD...autori/main -- 'database/migrazioni/*.sql')
+          if [ -n "$nuove" ] && [ "$MIGRAZIONI_FATTE" != "true" ]; then
+            echo "::error title=Prima aggiorna il database::La nuova versione chiede modifiche al database. Non ho cambiato niente. Su Supabase > SQL Editor fai il backup (database/strumenti/backup_dati.sql), esegui IN ORDINE: $(echo $nuove | tr '\n' ' ') poi rilancia spuntando 'Ho gia' eseguito ... le nuove migrazioni'."
+            exit 1
+          fi
+          if ! git merge --no-edit autori/main; then
+            git merge --abort
+            echo "::error title=Conflitto::Gli autori hanno cambiato le stesse righe modificate per il GGFAQ. Non ho cambiato niente: il gestionale online resta quello di prima. Fai unire a mano (vedi src/ggfaq/LEGGIMI.md)."
+            exit 1
+          fi
+          if ! git push origin "HEAD:$RAMO"; then
+            echo "::error title=Serve il pulsante Sync fork::Gli autori hanno cambiato i file di automazione e GitHub non permette di salvarli da qui. Pagina principale del repository > Sync fork > Update branch (MAI 'Discard commits'), poi rilancia."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Installa le librerie
+        run: npm ci --no-audit --no-fund
+
+      - name: Controlla il codice
+        run: npm run typecheck
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Compila
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          VITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          VITE_URL_SORGENTE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error title=Mancano i Secrets::Imposta SUPABASE_URL e SUPABASE_ANON_KEY in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          COMMIT_REF=$(git rev-parse HEAD) npm run build
+          cp dist/index.html dist/404.html
+          echo "Pubblicato con percorso: $VITE_BASE"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  pubblica:
+    needs: compila
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - id: pubblica
+        uses: actions/deploy-pages@v4
