@@ -75,28 +75,48 @@ Deno.serve(async (req: Request) => {
     }
 
     // Registro attivita': annota chi ha fatto cosa (mai password). Se il registro non esiste ancora, non blocca nulla.
-    const { data: socioBersaglio } = await admin.from('soci').select('label_socio').eq('id_socio', id_socio).maybeSingle();
-    const nomeSocio = socioBersaglio?.label_socio ?? `socio ${id_socio}`;
-    const registra = async (riassunto: string, dettagli: Record<string, unknown>) => {
+    // I nomi si cercano solo quando serve davvero scrivere nel registro (cioe' a operazione riuscita).
+    const registra = async (riassunto: (nomeSocio: string) => string, dettagli: Record<string, unknown>) => {
       try {
-        const { data: mio } = await admin.from('profili_utenti').select('id_socio').eq('user_id', userData.user.id).maybeSingle();
-        let utente = userData.user.email ?? 'Admin';
-        if (mio?.id_socio) {
-          const { data: s } = await admin.from('soci').select('label_socio').eq('id_socio', mio.id_socio).maybeSingle();
-          if (s?.label_socio) utente = s.label_socio;
-        }
+        const [{ data: bersaglio }, { data: mio }] = await Promise.all([
+          admin.from('soci').select('label_socio').eq('id_socio', id_socio).maybeSingle(),
+          admin.from('profili_utenti').select('soci(label_socio)').eq('user_id', userData.user.id).maybeSingle(),
+        ]);
+        const socioMio = (mio as { soci?: { label_socio?: string | null } | null } | null)?.soci;
         await admin.from('registro_attivita').insert({
           user_id: userData.user.id,
-          utente,
+          utente: socioMio?.label_socio ?? userData.user.email ?? 'Admin',
           tabella: 'utenze',
           azione: 'gestione_utenze',
           riga_id: String(id_socio),
-          riassunto,
+          riassunto: riassunto(bersaglio?.label_socio ?? `socio ${id_socio}`),
           dettagli,
         });
       } catch (_e) {
         // il registro non deve mai bloccare la gestione delle utenze
       }
+    };
+
+    // Non si puo' lasciare il sistema senza amministratori: se l'utenza data e' l'ultima admin, restituisce l'errore da inviare.
+    const bloccoUltimoAdmin = async (userId: string): Promise<Response | null> => {
+      const { count, error } = await admin
+        .from('profili_utenti')
+        .select('user_id', { count: 'exact', head: true })
+        .eq('ruolo', 'admin')
+        .neq('user_id', userId);
+      if (error) {
+        return new Response(JSON.stringify({ errore: error.message }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!count) {
+        return new Response(JSON.stringify({ errore: 'Deve restare almeno un amministratore.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      return null;
     };
 
     const generaPassword = () => {
@@ -149,7 +169,7 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      await registra(`Creato accesso per ${nomeSocio} (ruolo ${ruolo})`, { azione: 'crea', ruolo });
+      await registra((n) => `Creato accesso per ${n} (ruolo ${ruolo})`, { azione: 'crea', ruolo });
       return new Response(JSON.stringify({ ok: true, password_temporanea: passwordTemporanea }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -187,7 +207,7 @@ Deno.serve(async (req: Request) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      await registra(`Reimpostata la password di ${nomeSocio}`, { azione: 'reimposta_password' });
+      await registra((n) => `Reimpostata la password di ${n}`, { azione: 'reimposta_password' });
       return new Response(JSON.stringify({ ok: true, password_temporanea: passwordTemporanea }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -207,23 +227,8 @@ Deno.serve(async (req: Request) => {
         });
       }
       if (ruolo === 'utente') {
-        const { count, error: countError } = await admin
-          .from('profili_utenti')
-          .select('user_id', { count: 'exact', head: true })
-          .eq('ruolo', 'admin')
-          .neq('user_id', profiloSocio.user_id);
-        if (countError) {
-          return new Response(JSON.stringify({ errore: countError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-        if (!count) {
-          return new Response(JSON.stringify({ errore: 'Deve restare almeno un amministratore.' }), {
-            status: 400,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
+        const blocco = await bloccoUltimoAdmin(profiloSocio.user_id);
+        if (blocco) return blocco;
       }
       const { error: ruoloError } = await admin
         .from('profili_utenti')
@@ -235,7 +240,7 @@ Deno.serve(async (req: Request) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      await registra(`Cambiato il ruolo di ${nomeSocio} in ${ruolo}`, { azione: 'cambia_ruolo', ruolo });
+      await registra((n) => `Cambiato il ruolo di ${n} in ${ruolo}`, { azione: 'cambia_ruolo', ruolo });
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -249,23 +254,8 @@ Deno.serve(async (req: Request) => {
         .eq('user_id', profiloSocio.user_id)
         .maybeSingle();
       if (bersaglio?.ruolo === 'admin') {
-        const { count: altriAdmin, error: contaError } = await admin
-          .from('profili_utenti')
-          .select('user_id', { count: 'exact', head: true })
-          .eq('ruolo', 'admin')
-          .neq('user_id', profiloSocio.user_id);
-        if (contaError) {
-          return new Response(JSON.stringify({ errore: contaError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-        if (!altriAdmin) {
-          return new Response(JSON.stringify({ errore: 'Deve restare almeno un amministratore.' }), {
-            status: 400,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
+        const blocco = await bloccoUltimoAdmin(profiloSocio.user_id);
+        if (blocco) return blocco;
       }
       const { error: delError } = await admin.auth.admin.deleteUser(profiloSocio.user_id);
       if (delError) {
@@ -284,7 +274,7 @@ Deno.serve(async (req: Request) => {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      await registra(`Revocato l'accesso di ${nomeSocio}`, { azione: 'revoca' });
+      await registra((n) => `Revocato l'accesso di ${n}`, { azione: 'revoca' });
       return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

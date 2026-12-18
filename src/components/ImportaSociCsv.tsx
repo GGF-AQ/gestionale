@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AlertCircle, Check, FileUp, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { leggiCsv, rilevaSeparatore, type SeparatoreCsv } from '@/lib/csv';
+import { selectClass } from '@/lib/ui';
 import type { SocioConRiservati, SocioRiservato } from '@/lib/types';
 
 type Campo = 'cognome' | 'nome' | 'anno' | 'attivo' | 'email' | 'telefono' | 'nascita';
@@ -17,6 +18,8 @@ const CAMPI: { chiave: Campo; etichetta: string; obbligatorio?: boolean; alias: 
 ];
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+
+const MAPPA_VUOTA = Object.fromEntries(CAMPI.map((c) => [c.chiave, -1])) as Record<Campo, number>;
 
 type Stato = 'nuovo' | 'aggiorna' | 'invariato' | 'errore';
 
@@ -39,9 +42,6 @@ interface Props {
   onClose: () => void;
   onFatto: () => void;
 }
-
-const selectClass =
-  'px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition cursor-pointer';
 
 const riservatoDi = (s: SocioConRiservati): SocioRiservato | null => {
   const r = s.soci_riservati;
@@ -78,9 +78,7 @@ export default function ImportaSociCsv({ soci, onClose, onFatto }: Props) {
   const [codifica, setCodifica] = useState<'utf-8' | 'windows-1252'>('utf-8');
   const [fileGrezzo, setFileGrezzo] = useState<File | null>(null);
   const [separatore, setSeparatore] = useState<'auto' | SeparatoreCsv>('auto');
-  const [mappa, setMappa] = useState<Record<Campo, number>>({
-    cognome: -1, nome: -1, anno: -1, attivo: -1, email: -1, telefono: -1, nascita: -1,
-  });
+  const [mappa, setMappa] = useState<Record<Campo, number>>(MAPPA_VUOTA);
   const [lavoro, setLavoro] = useState(false);
   const [risultato, setRisultato] = useState<{ nuovi: number; aggiornati: number; errori: { numero: number; messaggio: string }[] } | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -100,11 +98,9 @@ export default function ImportaSociCsv({ soci, onClose, onFatto }: Props) {
       // collega in automatico le colonne con lo stesso nome
       const sep = separatore === 'auto' ? rilevaSeparatore(t) : separatore;
       const prima = leggiCsv(t, sep)[0] ?? [];
-      const nuova: Record<Campo, number> = { cognome: -1, nome: -1, anno: -1, attivo: -1, email: -1, telefono: -1, nascita: -1 };
-      for (const c of CAMPI) {
-        nuova[c.chiave] = prima.findIndex((h) => c.alias.includes(norm(h)));
-      }
-      setMappa(nuova);
+      setMappa(Object.fromEntries(
+        CAMPI.map((c) => [c.chiave, prima.findIndex((h) => c.alias.includes(norm(h)))]),
+      ) as Record<Campo, number>);
     };
     lettore.onerror = () => setErrore('Non riesco a leggere il file.');
     lettore.readAsText(file, enc);
@@ -208,51 +204,63 @@ export default function ImportaSociCsv({ soci, onClose, onFatto }: Props) {
     let aggiornati = 0;
     const errori: { numero: number; messaggio: string }[] = [];
 
-    for (const r of anteprima) {
-      if (r.stato !== 'nuovo' && r.stato !== 'aggiorna') continue;
-      try {
-        let idSocio: number;
-        if (r.stato === 'nuovo') {
-          const anno = r.anno ?? null;
-          const { data, error } = await supabase
-            .from('soci')
-            .insert({
-              cognome: r.cognome,
-              nome: r.nome,
-              anno_di_associazione: anno,
-              // un socio senza anno di associazione parte non attivo, come nel modulo "Nuovo socio"
-              attivo: anno == null ? false : (r.attivo ?? true),
-            })
-            .select('id_socio')
-            .single();
-          if (error || !data) throw new Error(error?.message ?? 'Inserimento non riuscito.');
-          idSocio = (data as { id_socio: number }).id_socio;
-        } else {
-          const es = r.esistente!;
-          idSocio = es.id_socio;
-          const modifiche: Record<string, unknown> = {};
-          if (r.anno !== undefined && r.anno !== es.anno_di_associazione) modifiche.anno_di_associazione = r.anno;
-          if (r.attivo !== undefined && r.attivo !== es.attivo) modifiche.attivo = r.attivo;
-          if (Object.keys(modifiche).length > 0) {
-            const { error } = await supabase.from('soci').update(modifiche).eq('id_socio', idSocio);
-            if (error) throw new Error(error.message);
-          }
-        }
-
-        // dati riservati: si scrive solo quello che il file contiene, il resto resta com'è
-        if (r.email || r.telefono || r.nascita) {
-          const ris = r.esistente ? riservatoDi(r.esistente) : null;
-          const { error } = await supabase.from('soci_riservati').upsert({
-            id_socio: idSocio,
-            email: r.email || ris?.email || null,
-            numero_telefono: r.telefono || ris?.numero_telefono || null,
-            data_di_nascita: r.nascita || ris?.data_di_nascita || null,
-          });
+    const elabora = async (r: RigaAnteprima) => {
+      let idSocio: number;
+      if (r.stato === 'nuovo') {
+        const anno = r.anno ?? null;
+        const { data, error } = await supabase
+          .from('soci')
+          .insert({
+            cognome: r.cognome,
+            nome: r.nome,
+            anno_di_associazione: anno,
+            // un socio senza anno di associazione parte non attivo, come nel modulo "Nuovo socio"
+            attivo: anno == null ? false : (r.attivo ?? true),
+          })
+          .select('id_socio')
+          .single();
+        if (error || !data) throw new Error(error?.message ?? 'Inserimento non riuscito.');
+        idSocio = (data as { id_socio: number }).id_socio;
+      } else {
+        const es = r.esistente!;
+        idSocio = es.id_socio;
+        const modifiche: Record<string, unknown> = {};
+        if (r.anno !== undefined && r.anno !== es.anno_di_associazione) modifiche.anno_di_associazione = r.anno;
+        if (r.attivo !== undefined && r.attivo !== es.attivo) modifiche.attivo = r.attivo;
+        if (Object.keys(modifiche).length > 0) {
+          const { error } = await supabase.from('soci').update(modifiche).eq('id_socio', idSocio);
           if (error) throw new Error(error.message);
         }
-        if (r.stato === 'nuovo') nuovi += 1; else aggiornati += 1;
-      } catch (e) {
-        errori.push({ numero: r.numero, messaggio: e instanceof Error ? e.message : 'Errore sconosciuto.' });
+      }
+
+      // dati riservati: si scrive solo quello che il file contiene, il resto resta com'è
+      if (r.email || r.telefono || r.nascita) {
+        const ris = r.esistente ? riservatoDi(r.esistente) : null;
+        const { error } = await supabase.from('soci_riservati').upsert({
+          id_socio: idSocio,
+          email: r.email || ris?.email || null,
+          numero_telefono: r.telefono || ris?.numero_telefono || null,
+          data_di_nascita: r.nascita || ris?.data_di_nascita || null,
+        });
+        if (error) throw new Error(error.message);
+      }
+    };
+
+    // a gruppi di 8 righe alla volta: molto più veloce di una alla volta, ma senza sommergere il server
+    const daFare = anteprima.filter((r) => r.stato === 'nuovo' || r.stato === 'aggiorna');
+    for (let i = 0; i < daFare.length; i += 8) {
+      const esiti = await Promise.all(
+        daFare.slice(i, i + 8).map((r) =>
+          elabora(r).then(
+            () => ({ r, errore: null as string | null }),
+            (e: unknown) => ({ r, errore: e instanceof Error ? e.message : 'Errore sconosciuto.' }),
+          ),
+        ),
+      );
+      for (const { r, errore: msg } of esiti) {
+        if (msg) errori.push({ numero: r.numero, messaggio: msg });
+        else if (r.stato === 'nuovo') nuovi += 1;
+        else aggiornati += 1;
       }
     }
     setLavoro(false);

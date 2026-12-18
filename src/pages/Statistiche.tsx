@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { BarChart3 } from 'lucide-react';
+import { leggiTutte } from '@/lib/leggiTutte';
+import { selectClass } from '@/lib/ui';
+import PageLoader from '@/components/PageLoader';
 import EsportaCsvButton from '@/components/EsportaCsvButton';
 import MaterialeInGiro from '@/components/MaterialeInGiro';
 import type { CsvColumn } from '@/lib/csv';
@@ -20,14 +22,10 @@ interface Articolo {
   rottamato: boolean | null;
 }
 
-const PAGINA = 1000;
 const RIGHE_COMPATTE = 15;
 const BG_ATT = 'bg-giallo-sfondo';
 const BG_USC = 'bg-blu-sfondo';
 const BORDO_BARRA = 'border border-blu-logo/30 overflow-hidden';
-
-const selectClass =
-  'px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition cursor-pointer';
 
 const chiaveNome = (s: string) => s.trim().toLowerCase();
 
@@ -80,7 +78,7 @@ export default function Statistiche() {
   const [righe, setRighe] = useState<Riga[]>([]);
   const [articoli, setArticoli] = useState<Articolo[]>([]);
   const [tipologie, setTipologie] = useState<Map<string, string>>(new Map());
-  const [societichette, setSociEtichette] = useState<Set<string>>(new Set());
+  const [etichetteSoci, setEtichetteSoci] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState<string | null>(null);
 
@@ -95,37 +93,17 @@ export default function Statistiche() {
       setLoading(true);
       setErrore(null);
       try {
-        const tutte: Riga[] = [];
-        for (let from = 0; ; from += PAGINA) {
-          const { data, error } = await supabase
-            .from('attivita_unificate')
-            .select('origine, anno, tipo, soci_partecipanti')
-            .range(from, from + PAGINA - 1);
-          if (error) throw new Error(error.message);
-          const pag = (data ?? []) as Riga[];
-          tutte.push(...pag);
-          if (pag.length < PAGINA) break;
-        }
-        const arts: Articolo[] = [];
-        for (let from = 0; ; from += PAGINA) {
-          const { data, error } = await supabase
-            .from('materiale_v')
-            .select('codice_tipologia, giacenza, in_giro, disponibilita, rottamato')
-            .range(from, from + PAGINA - 1);
-          if (error) throw new Error(error.message);
-          const pag = (data ?? []) as Articolo[];
-          arts.push(...pag);
-          if (pag.length < PAGINA) break;
-        }
-        const [tipRes, sociRes] = await Promise.all([
-          supabase.from('tipologia_materiale').select('codice_tipologia, tipologia'),
-          supabase.from('soci').select('label_socio').limit(10000),
+        const [tutte, arts, tips, sociLista] = await Promise.all([
+          leggiTutte<Riga>('attivita_unificate', 'origine, anno, tipo, soci_partecipanti'),
+          leggiTutte<Articolo>('materiale_v', 'codice_tipologia, giacenza, in_giro, disponibilita, rottamato'),
+          leggiTutte<{ codice_tipologia: string; tipologia: string }>('tipologia_materiale', 'codice_tipologia, tipologia'),
+          leggiTutte<{ label_socio: string | null }>('soci', 'label_socio'),
         ]);
         if (!attivo) return;
         setRighe(tutte);
         setArticoli(arts);
-        setTipologie(new Map(((tipRes.data ?? []) as { codice_tipologia: string; tipologia: string }[]).map((t) => [t.codice_tipologia, t.tipologia])));
-        setSociEtichette(new Set(((sociRes.data ?? []) as { label_socio: string | null }[]).map((s) => chiaveNome(s.label_socio ?? ''))));
+        setTipologie(new Map(tips.map((t) => [t.codice_tipologia, t.tipologia])));
+        setEtichetteSoci(new Set(sociLista.map((s) => chiaveNome(s.label_socio ?? ''))));
       } catch (e) {
         if (attivo) setErrore(e instanceof Error ? e.message : 'Errore nel caricamento delle statistiche.');
       } finally {
@@ -195,11 +173,11 @@ export default function Statistiche() {
         for (const [f, n] of v.forme.entries()) {
           if (n > max || (n === max && f.localeCompare(forma, 'it') < 0)) { forma = f; max = n; }
         }
-        return { chiave, partecipante: forma, socio: societichette.has(chiave), attivita: v.attivita, uscite: v.uscite, totale: v.attivita + v.uscite };
+        return { chiave, partecipante: forma, socio: etichetteSoci.has(chiave), attivita: v.attivita, uscite: v.uscite, totale: v.attivita + v.uscite };
       })
       .filter((p) => !soloSoci || p.socio)
       .sort((a, b) => b.totale - a.totale || a.partecipante.localeCompare(b.partecipante, 'it'));
-  }, [righe, annoPresenze, soloSoci, societichette]);
+  }, [righe, annoPresenze, soloSoci, etichetteSoci]);
   const massimoPresenze = Math.max(0, ...presenze.map((p) => p.totale));
 
   /* 4. Magazzino per tipologia (esclusi gli articoli rottamati) */
@@ -252,13 +230,7 @@ export default function Statistiche() {
     </select>
   );
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-7 h-7 animate-spin text-blu-logo" />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader text="Caricamento statistiche…" />;
   if (errore) {
     return (
       <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
