@@ -15,12 +15,13 @@ interface Permesso {
   descrizione: string;
 }
 
-const ORDINE = ['tipi_articolo', 'articoli', 'carico_scarico', 'movimentazione'];
+const ORDINE = ['tipi_articolo', 'articoli', 'carico_scarico', 'carico_scarico_modifica', 'movimentazione'];
 
 const DETTAGLI: Record<string, string> = {
   tipi_articolo: 'Crea, modifica ed elimina le tipologie (corde, moschettoni…). Il pannello Tipologie articoli resta comunque visibile solo agli admin.',
   articoli: 'Crea, modifica ed elimina gli articoli del magazzino.',
-  carico_scarico: 'Registra, modifica ed elimina i movimenti di carico e scarico.',
+  carico_scarico: 'Aggiunge nuovi movimenti di carico e scarico (non permette di toccare quelli già registrati).',
+  carico_scarico_modifica: 'Modifica ed elimina i movimenti di carico e scarico già registrati.',
   movimentazione: 'Registra consegne e riconsegne di materiale su attività e progetti.',
 };
 

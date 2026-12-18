@@ -107,6 +107,7 @@ interface CaricoScaricoProps {
 export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScaricoProps) {
   const { puo } = useRole();
   const puoMovimenti = puo('carico_scarico');
+  const puoModificareMov = puo('carico_scarico_modifica');
   const puoArticoli = puo('articoli');
   const [movimenti, setMovimenti] = useState<MovimentoArricchito[]>([]);
   const [articoli, setArticoli] = useState<Pick<MaterialeV, 'codice_articolo' | 'label_articolo' | 'giacenza' | 'marca'>[]>([]);
@@ -500,7 +501,7 @@ export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScarico
                   <th className="px-4 py-3 whitespace-nowrap">Tipo</th>
                   <th className="px-4 py-3">Articolo</th>
                   <th className="px-4 py-3 text-right whitespace-nowrap">Pezzi</th>
-                  {puoMovimenti && <th className="px-4 py-3 text-center whitespace-nowrap">Azioni</th>}
+                  {puoModificareMov && <th className="px-4 py-3 text-center whitespace-nowrap">Azioni</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -528,7 +529,7 @@ export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScarico
                         {m.numero_per_giacenza >= 0 ? '+' : ''}{m.numero_per_giacenza}
                       </span>
                     </td>
-                    {puoMovimenti && <td className="px-4 py-3 text-center whitespace-nowrap">
+                    {puoModificareMov && <td className="px-4 py-3 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-2">
                         <button
                           onClick={() => openEdit(m)}

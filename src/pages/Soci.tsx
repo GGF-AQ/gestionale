@@ -92,7 +92,7 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
   /* Utenze */
   const [profili, setProfili] = useState<ProfiloUtente[]>([]);
   const [utenzaSocio, setUtenzaSocio] = useState<SocioConRiservati | null>(null);
-  const [utenzaMode, setUtenzaMode] = useState<'crea' | 'reimposta' | 'revoca'>('crea');
+  const [utenzaMode, setUtenzaMode] = useState<'crea' | 'reimposta' | 'revoca' | 'ruolo'>('crea');
   const [utenzaOpen, setUtenzaOpen] = useState(false);
   const [utenzaEmail, setUtenzaEmail] = useState('');
   const [utenzaRuolo, setUtenzaRuolo] = useState<'utente' | 'admin'>('utente');
@@ -308,11 +308,11 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
   };
 
   /* ── Utenze ── */
-  const openUtenza = (s: SocioConRiservati, mode: 'crea' | 'reimposta' | 'revoca' = 'crea') => {
+  const openUtenza = (s: SocioConRiservati, mode: 'crea' | 'reimposta' | 'revoca' | 'ruolo' = 'crea') => {
     setUtenzaSocio(s);
     setUtenzaMode(mode);
     setUtenzaEmail(riservato(s)?.email ?? '');
-    setUtenzaRuolo('utente');
+    setUtenzaRuolo(mode === 'ruolo' && profiloDi(s.id_socio)?.ruolo === 'admin' ? 'admin' : 'utente');
     setUtenzaError(null);
     setUtenzaOpen(true);
   };
@@ -370,6 +370,16 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
       setUtenzaWorking(false);
       if (res.errore) { setUtenzaError(res.errore); return; }
       setPasswordTemporanea(res.password_temporanea ?? null);
+      return;
+    }
+
+    if (utenzaMode === 'ruolo') {
+      setUtenzaWorking(true);
+      const res = await chiamaUtenze({ azione: 'cambia_ruolo', id_socio: utenzaSocio.id_socio, ruolo: utenzaRuolo });
+      setUtenzaWorking(false);
+      if (res.errore) { setUtenzaError(res.errore); return; }
+      chiudiUtenza();
+      await load();
       return;
     }
 
@@ -629,7 +639,7 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm my-4 sm:my-0">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <h2 className="font-semibold text-blu-logo">
-                {utenzaMode === 'crea' ? 'Crea utenza' : utenzaMode === 'reimposta' ? 'Reimposta password' : 'Revoca accesso'}
+                {utenzaMode === 'crea' ? 'Crea utenza' : utenzaMode === 'reimposta' ? 'Reimposta password' : utenzaMode === 'ruolo' ? 'Cambia ruolo' : 'Revoca accesso'}
               </h2>
               <button onClick={chiudiUtenza} className="text-slate-400 hover:text-slate-700 transition">
                 <X className="w-5 h-5" />
@@ -637,17 +647,24 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
             </div>
 
             <div className="px-6 py-5 space-y-4">
-              {utenzaMode === 'crea' && (
+              {(utenzaMode === 'crea' || utenzaMode === 'ruolo') && (
                 <>
-                  <div>
-                    <label className={labelClass}>Email <span className="text-red-500">*</span></label>
-                    <input
-                      type="email"
-                      value={utenzaEmail}
-                      onChange={(e) => setUtenzaEmail(e.target.value)}
-                      className={inputClass}
-                    />
-                  </div>
+                  {utenzaMode === 'crea' && (
+                    <div>
+                      <label className={labelClass}>Email <span className="text-red-500">*</span></label>
+                      <input
+                        type="email"
+                        value={utenzaEmail}
+                        onChange={(e) => setUtenzaEmail(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  )}
+                  {utenzaMode === 'ruolo' && (
+                    <p className="text-sm text-slate-600">
+                      Ruolo di <strong>{utenzaSocio.label_socio}</strong>. La password non cambia.
+                    </p>
+                  )}
                   <div>
                     <label className={labelClass}>Ruolo</label>
                     <div className="flex gap-2">
@@ -716,7 +733,7 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
                 }`}
               >
                 {utenzaWorking && <Loader2 className="w-4 h-4 animate-spin" />}
-                {utenzaMode === 'crea' ? 'Crea utenza' : utenzaMode === 'reimposta' ? 'Reimposta' : 'Revoca accesso'}
+                {utenzaMode === 'crea' ? 'Crea utenza' : utenzaMode === 'reimposta' ? 'Reimposta' : utenzaMode === 'ruolo' ? 'Salva ruolo' : 'Revoca accesso'}
               </button>
             </div>
           </div>

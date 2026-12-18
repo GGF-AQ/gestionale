@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 interface BodyRequest {
-  azione?: 'crea' | 'reimposta_password' | 'revoca';
+  azione?: 'crea' | 'reimposta_password' | 'revoca' | 'cambia_ruolo';
   id_socio?: number;
   email?: string;
   ruolo?: 'utente' | 'admin';
@@ -162,6 +162,53 @@ Deno.serve(async (req: Request) => {
         });
       }
       return new Response(JSON.stringify({ ok: true, password_temporanea: passwordTemporanea }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (azione === 'cambia_ruolo') {
+      if (ruolo !== 'utente' && ruolo !== 'admin') {
+        return new Response(JSON.stringify({ errore: "Ruolo non valido: deve essere 'utente' o 'admin'." }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (profiloSocio.user_id === userData.user.id) {
+        return new Response(JSON.stringify({ errore: 'Non puoi cambiare il tuo stesso ruolo: chiedilo a un altro amministratore.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (ruolo === 'utente') {
+        const { count, error: countError } = await admin
+          .from('profili_utenti')
+          .select('user_id', { count: 'exact', head: true })
+          .eq('ruolo', 'admin')
+          .neq('user_id', profiloSocio.user_id);
+        if (countError) {
+          return new Response(JSON.stringify({ errore: countError.message }), {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (!count) {
+          return new Response(JSON.stringify({ errore: 'Deve restare almeno un amministratore.' }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
+      const { error: ruoloError } = await admin
+        .from('profili_utenti')
+        .update({ ruolo })
+        .eq('id_socio', id_socio);
+      if (ruoloError) {
+        return new Response(JSON.stringify({ errore: ruoloError.message }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ ok: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }

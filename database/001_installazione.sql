@@ -948,7 +948,7 @@ CREATE TABLE public.configurazione_permessi (
     chiave text NOT NULL,
     livello text NOT NULL,
     descrizione text NOT NULL,
-    CONSTRAINT configurazione_permessi_chiave_check CHECK ((chiave = ANY (ARRAY['tipi_articolo'::text, 'articoli'::text, 'carico_scarico'::text, 'movimentazione'::text]))),
+    CONSTRAINT configurazione_permessi_chiave_check CHECK ((chiave = ANY (ARRAY['tipi_articolo'::text, 'articoli'::text, 'carico_scarico'::text, 'carico_scarico_modifica'::text, 'movimentazione'::text]))),
     CONSTRAINT configurazione_permessi_livello_check CHECK ((livello = ANY (ARRAY['admin'::text, 'admin_magazzinieri'::text, 'tutti'::text])))
 );
 
@@ -1998,7 +1998,7 @@ ALTER TABLE public.dettaglio_trasferimento_progetti ENABLE ROW LEVEL SECURITY;
 -- Name: carico_scarico_magazzino eliminazione; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY eliminazione ON public.carico_scarico_magazzino FOR DELETE TO authenticated USING (( SELECT private.ha_permesso('carico_scarico'::text) AS ha_permesso));
+CREATE POLICY eliminazione ON public.carico_scarico_magazzino FOR DELETE TO authenticated USING (( SELECT private.ha_permesso('carico_scarico_modifica'::text) AS ha_permesso));
 
 --
 -- Name: dettaglio_trasferimento_attivita eliminazione; Type: POLICY; Schema: public; Owner: -
@@ -2160,7 +2160,7 @@ ALTER TABLE public.materiale ENABLE ROW LEVEL SECURITY;
 -- Name: carico_scarico_magazzino modifica; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY modifica ON public.carico_scarico_magazzino FOR UPDATE TO authenticated USING (( SELECT private.ha_permesso('carico_scarico'::text) AS ha_permesso)) WITH CHECK (( SELECT private.ha_permesso('carico_scarico'::text) AS ha_permesso));
+CREATE POLICY modifica ON public.carico_scarico_magazzino FOR UPDATE TO authenticated USING (( SELECT private.ha_permesso('carico_scarico_modifica'::text) AS ha_permesso)) WITH CHECK (( SELECT private.ha_permesso('carico_scarico_modifica'::text) AS ha_permesso));
 
 --
 -- Name: dettaglio_trasferimento_attivita modifica; Type: POLICY; Schema: public; Owner: -
@@ -2352,6 +2352,7 @@ insert into public.configurazione_permessi (chiave, livello, descrizione) values
   ('tipi_articolo',  'admin',              'Gestire i tipi di articolo'),
   ('articoli',       'admin_magazzinieri', 'Creare, modificare ed eliminare articoli'),
   ('carico_scarico', 'admin_magazzinieri', 'Registrare carico e scarico'),
+  ('carico_scarico_modifica', 'admin_magazzinieri', 'Modificare ed eliminare carico e scarico gia'' registrati'),
   ('movimentazione', 'admin_magazzinieri', 'Movimentare materiale su attivita'' e progetti')
 on conflict (chiave) do nothing;
 

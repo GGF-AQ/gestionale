@@ -18,7 +18,7 @@ interface MovimentiTableProps {
 
 export default function MovimentiTable({ movimenti, onEdit, onDelete }: MovimentiTableProps) {
   const { puo } = useRole();
-  const puoModificare = puo('carico_scarico');
+  const puoModificare = puo('carico_scarico_modifica');
 
   if (movimenti.length === 0) {
     return (

@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
 import type { ProfiloUtente } from '@/lib/types';
 
-export type ChiavePermesso = 'tipi_articolo' | 'articoli' | 'carico_scarico' | 'movimentazione';
+export type ChiavePermesso = 'tipi_articolo' | 'articoli' | 'carico_scarico' | 'carico_scarico_modifica' | 'movimentazione';
 
 interface RoleContextValue {
   ruolo: string;

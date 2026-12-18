@@ -85,7 +85,7 @@ interface SchedaSocioProps {
   /* Solo admin: stesse azioni dell'elenco soci */
   azioniAdmin?: {
     onModifica: () => void;
-    onUtenza: (mode: 'crea' | 'reimposta' | 'revoca') => void;
+    onUtenza: (mode: 'crea' | 'reimposta' | 'revoca' | 'ruolo') => void;
     onElimina: () => void;
     puoRevocare: boolean;
   };
@@ -348,6 +348,15 @@ export default function SchedaSocio({ socio, ruoloUtenza, onIndietro, posizione,
                 >
                   <KeyRound className="w-4 h-4" />
                   Reimposta password
+                </button>
+                <button
+                  onClick={() => azioniAdmin.onUtenza('ruolo')}
+                  disabled={!azioniAdmin.puoRevocare}
+                  title={azioniAdmin.puoRevocare ? 'Cambia ruolo' : 'Non puoi cambiare il tuo stesso ruolo'}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-blu-logo hover:bg-giallo-sfondo disabled:opacity-40 disabled:cursor-not-allowed transition"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Cambia ruolo
                 </button>
                 <button
                   onClick={() => azioniAdmin.onUtenza('revoca')}
