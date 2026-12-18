@@ -21,6 +21,7 @@ import {
   Tags,
   Settings,
   ScrollText,
+  LineChart,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useRole } from '@/lib/RoleContext';
@@ -28,7 +29,7 @@ import { useConfigurazione } from '@/lib/ConfigurazioneContext';
 import type { AzioneRapidaTipo } from '@/lib/azioniRapide';
 import InfoVersione from '@/components/InfoVersione';
 
-export type PageKey = 'magazzino' | 'carico-scarico' | 'progetti' | 'attivita' | 'soci' | 'magazzinieri' | 'rendiconto' | 'pianificazione' | 'tipologie' | 'registro' | 'configurazione';
+export type PageKey = 'magazzino' | 'carico-scarico' | 'progetti' | 'attivita' | 'soci' | 'magazzinieri' | 'rendiconto' | 'pianificazione' | 'tipologie' | 'statistiche' | 'registro' | 'configurazione';
 
 interface NavItem {
   key: PageKey;
@@ -45,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'attivita',       label: 'Attività',             icon: CalendarDays },
   { key: 'pianificazione', label: 'Pianificazione',       icon: ClipboardList },
   { key: 'soci',           label: 'Soci',                 icon: Users },
+  { key: 'statistiche',    label: 'Statistiche',          icon: LineChart },
   { key: 'magazzinieri',   label: 'Magazzinieri',         icon: Warehouse },
   { key: 'tipologie',      label: 'Tipologie articoli',   icon: Tags, soloAdmin: true },
   { key: 'registro',       label: 'Registro attività',    icon: ScrollText, soloAdmin: true },
