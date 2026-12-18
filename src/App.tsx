@@ -10,6 +10,7 @@ import Progetti from '@/pages/Progetti';
 import Attivita from '@/pages/Attivita';
 import Soci from '@/pages/Soci';
 import Magazzinieri from '@/pages/Magazzinieri';
+import RegistroAttivita from '@/pages/RegistroAttivita';
 import Rendiconto from '@/pages/Rendiconto';
 import Pianificazione from '@/pages/Pianificazione';
 import TipologieArticoli from '@/pages/TipologieArticoli';
@@ -227,6 +228,7 @@ function AppInner() {
           )}
           {page === 'magazzinieri' && <Magazzinieri />}
           {page === 'tipologie' && <TipologieArticoli />}
+          {page === 'registro' && isAdmin && <RegistroAttivita />}
           {page === 'configurazione' && <Configurazione onApriAvvio={() => setAvvio({ stato: 'aperto', passo: 0 })} />}
           {page === 'rendiconto' && <Rendiconto onApri={(pagina, d) => navigaConDettaglio(pagina, d)} />}
           {page === 'pianificazione' && (

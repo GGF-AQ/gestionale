@@ -16,3 +16,6 @@ Per aggiornare un database esistente:
 3. esegui `database/strumenti/integrita_dati.sql` e controlla che non ci siano ERRORE.
 
 Chi propone una modifica al database aggiunge qui un nuovo file numerato, scritto in modo da poter essere rieseguito senza danni (`if not exists`, `create or replace`, `drop ... if exists`) e **senza mai cancellare dati**; la stessa modifica va riportata anche in `001_installazione.sql`.
+
+| `006_carico_scarico_modifica.sql` | GGFAQ | Permesso separato per modificare/eliminare carico e scarico |
+| `007_registro_attivita.sql` | GGFAQ | Registro delle attivita' (solo admin), conservato 2 anni |
