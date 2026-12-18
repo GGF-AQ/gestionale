@@ -14,6 +14,8 @@ interface RigaVista {
   codice_articolo: string | null;
   numero_per_in_giro: number | null;
   id_socio: number | null;
+  data: string | null;
+  ingresso_uscita: string | null;
 }
 
 interface Voce {
@@ -24,9 +26,17 @@ interface Voce {
   codice: string;
   pezzi: number;
   presso: string;
+  fuoriDal: string | null;
+  giorniFuori: number | null;
+  ultimaUscita: string | null;
 }
 
+const SOGLIA_RITARDO = 30;
 const PAGINA = 1000;
+const fmtData = (s: string) => {
+  const [y, m, g] = s.split('-');
+  return `${g}/${m}/${y}`;
+};
 const collator = new Intl.Collator('it', { numeric: true });
 
 const selectClass =
@@ -41,6 +51,7 @@ export default function MaterialeInGiro() {
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState<string | null>(null);
   const [filtroTipo, setFiltroTipo] = useState<'tutti' | TipoDest>('tutti');
+  const [ordine, setOrdine] = useState<'recenti' | 'da-piu-tempo'>('recenti');
 
   useEffect(() => {
     let attivo = true;
@@ -52,7 +63,7 @@ export default function MaterialeInGiro() {
         for (let from = 0; ; from += PAGINA) {
           const { data, error } = await supabase
             .from('trasferimenti_unificati')
-            .select('id_riga, destinazione_tipo, id_destinazione, destinazione, codice_articolo, numero_per_in_giro, id_socio')
+            .select('id_riga, destinazione_tipo, id_destinazione, destinazione, codice_articolo, numero_per_in_giro, id_socio, data, ingresso_uscita')
             .order('id_riga', { ascending: true })
             .range(from, from + PAGINA - 1);
           if (error) throw new Error(error.message);
@@ -89,9 +100,27 @@ export default function MaterialeInGiro() {
   /* Una voce per destinazione e articolo: saldo netto (consegne meno riconsegne), solo se maggiore di 0.
      Per i progetti indica anche i soci che hanno il materiale (saldo positivo). */
   const voci = useMemo<Voce[]>(() => {
+    const oggi = new Date();
+    const oggiUtc = Date.UTC(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+    const giorniDa = (d: string) => {
+      const [y, m, g] = d.split('-').map(Number);
+      return Math.max(0, Math.round((oggiUtc - Date.UTC(y, m - 1, g)) / 86400000));
+    };
+
+    /* ultima consegna di ogni articolo, ovunque */
+    const ultimaPerArticolo = new Map<string, string>();
+    for (const r of righe) {
+      if (!r.codice_articolo || !r.data || r.ingresso_uscita !== 'Consegna') continue;
+      const prec = ultimaPerArticolo.get(r.codice_articolo);
+      if (!prec || r.data > prec) ultimaPerArticolo.set(r.codice_articolo, r.data);
+    }
+
     const mappa = new Map<
       string,
-      { tipo: TipoDest; destinazione: string; codice: string; pezzi: number; soci: Map<number | null, number> }
+      {
+        tipo: TipoDest; destinazione: string; codice: string; pezzi: number; soci: Map<number | null, number>;
+        movimenti: { data: string; n: number }[];
+      }
     >();
     for (const r of righe) {
       if (!r.codice_articolo || !r.id_destinazione) continue;
@@ -102,10 +131,12 @@ export default function MaterialeInGiro() {
         codice: r.codice_articolo,
         pezzi: 0,
         soci: new Map<number | null, number>(),
+        movimenti: [],
       };
       const n = r.numero_per_in_giro ?? 0;
       v.pezzi += n;
       v.soci.set(r.id_socio, (v.soci.get(r.id_socio) ?? 0) + n);
+      if (r.data) v.movimenti.push({ data: r.data, n });
       mappa.set(chiave, v);
     }
     const out: Voce[] = [];
@@ -118,6 +149,18 @@ export default function MaterialeInGiro() {
               .map(([id, n]) => `${id != null ? soci.get(id) ?? String(id) : '—'} (${n})`)
               .join('; ')
           : '—';
+
+      /* "Fuori dal": consegna più vecchia non ancora riconsegnata (le riconsegne chiudono prima le consegne più vecchie) */
+      const consegne = v.movimenti.filter((m) => m.n > 0).sort((a, b) => a.data.localeCompare(b.data)).map((m) => ({ ...m }));
+      let riconsegnati = v.movimenti.filter((m) => m.n < 0).reduce((s, m) => s - m.n, 0);
+      for (const c of consegne) {
+        if (riconsegnati <= 0) break;
+        const tolti = Math.min(c.n, riconsegnati);
+        c.n -= tolti;
+        riconsegnati -= tolti;
+      }
+      const fuoriDal = consegne.find((c) => c.n > 0)?.data ?? null;
+
       out.push({
         chiave,
         tipo: v.tipo,
@@ -126,6 +169,9 @@ export default function MaterialeInGiro() {
         codice: v.codice,
         pezzi: v.pezzi,
         presso: presso || '—',
+        fuoriDal,
+        giorniFuori: fuoriDal ? giorniDa(fuoriDal) : null,
+        ultimaUscita: ultimaPerArticolo.get(v.codice) ?? null,
       });
     }
     /* Prima le destinazioni più recenti (l'etichetta inizia con la data), poi gli articoli in ordine alfabetico */
@@ -134,10 +180,11 @@ export default function MaterialeInGiro() {
     );
   }, [righe, articoli, soci]);
 
-  const visibili = useMemo(
-    () => (filtroTipo === 'tutti' ? voci : voci.filter((v) => v.tipo === filtroTipo)),
-    [voci, filtroTipo]
-  );
+  const visibili = useMemo(() => {
+    const filtrate = filtroTipo === 'tutti' ? voci : voci.filter((v) => v.tipo === filtroTipo);
+    if (ordine === 'recenti') return filtrate;
+    return [...filtrate].sort((a, b) => (b.giorniFuori ?? -1) - (a.giorniFuori ?? -1));
+  }, [voci, filtroTipo, ordine]);
 
   const riepilogo = useMemo(() => {
     return {
@@ -154,6 +201,9 @@ export default function MaterialeInGiro() {
     { header: 'Codice', value: (v) => v.codice },
     { header: 'Pezzi in giro', value: (v) => v.pezzi },
     { header: 'In carico a', value: (v) => v.presso },
+    { header: 'Fuori dal', value: (v) => (v.fuoriDal ? fmtData(v.fuoriDal) : '') },
+    { header: 'Giorni fuori', value: (v) => v.giorniFuori ?? '' },
+    { header: 'Ultima uscita', value: (v) => (v.ultimaUscita ? fmtData(v.ultimaUscita) : '') },
   ];
 
   return (
@@ -177,6 +227,14 @@ export default function MaterialeInGiro() {
             <option value="tutti">Progetti e attività</option>
             <option value="Progetto">Solo progetti</option>
             <option value="Attività">Solo attività</option>
+          </select>
+          <select
+            value={ordine}
+            onChange={(e) => setOrdine(e.target.value as 'recenti' | 'da-piu-tempo')}
+            className={selectClass}
+          >
+            <option value="recenti">Ordina: più recenti</option>
+            <option value="da-piu-tempo">Ordina: da più tempo fuori</option>
           </select>
           <EsportaCsvButton righe={visibili} colonne={colonne} nomePagina="materiale_in_giro" />
         </div>
@@ -209,7 +267,9 @@ export default function MaterialeInGiro() {
                   <th className="py-2 pr-4 font-semibold">Destinazione</th>
                   <th className="py-2 pr-4 font-semibold">Articolo</th>
                   <th className="py-2 pr-4 font-semibold">Pezzi</th>
-                  <th className="py-2 font-semibold">In carico a</th>
+                  <th className="py-2 pr-4 font-semibold">In carico a</th>
+                  <th className="py-2 pr-4 font-semibold">Fuori dal</th>
+                  <th className="py-2 font-semibold">Ultima uscita</th>
                 </tr>
               </thead>
               <tbody>
@@ -230,7 +290,22 @@ export default function MaterialeInGiro() {
                       <span className="text-xs text-slate-500 ml-2">({v.codice})</span>
                     </td>
                     <td className="py-2 pr-4 text-slate-700 font-semibold">{v.pezzi}</td>
-                    <td className="py-2 text-slate-700">{v.presso}</td>
+                    <td className="py-2 pr-4 text-slate-700">{v.presso}</td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {v.fuoriDal ? (
+                        <>
+                          <span className="text-slate-700">{fmtData(v.fuoriDal)}</span>
+                          <span
+                            className={`ml-2 text-xs font-semibold ${
+                              (v.giorniFuori ?? 0) > SOGLIA_RITARDO ? 'text-red-600' : 'text-slate-500'
+                            }`}
+                          >
+                            {v.giorniFuori} gg
+                          </span>
+                        </>
+                      ) : '—'}
+                    </td>
+                    <td className="py-2 text-slate-700 whitespace-nowrap">{v.ultimaUscita ? fmtData(v.ultimaUscita) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
