@@ -433,20 +433,17 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
 
           <div>
             <label className={labelClass}>Tipo di attività</label>
-            <input
-              type="text"
-              list="tipi-attivita"
+            <select
               value={form.tipo_attivita}
               onChange={(e) => setForm(f => ({ ...f, tipo_attivita: e.target.value }))}
-              onBlur={() => setForm(f => (
-                f.tipo_attivita && !TIPI_ATTIVITA.includes(f.tipo_attivita) ? { ...f, tipo_attivita: '' } : f
-              ))}
-              placeholder="Scegli dall'elenco…"
               className={inputClass}
-            />
-            <datalist id="tipi-attivita">
-              {TIPI_ATTIVITA.map((t) => <option key={t} value={t} />)}
-            </datalist>
+            >
+              <option value="">Seleziona…</option>
+              {form.tipo_attivita && !TIPI_ATTIVITA.includes(form.tipo_attivita) && (
+                <option value={form.tipo_attivita}>{form.tipo_attivita} (non in elenco: sceglierne un altro)</option>
+              )}
+              {TIPI_ATTIVITA.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
           </div>
 
           <div>
