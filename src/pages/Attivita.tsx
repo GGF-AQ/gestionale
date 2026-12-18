@@ -313,6 +313,10 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
   const handleSave = async () => {
     setFormError(null);
     if (!form.data_attivita) { setFormError("La data dell'attività è obbligatoria."); return; }
+    if (form.tipo_attivita && !TIPI_ATTIVITA.includes(form.tipo_attivita)) {
+      setFormError("Il tipo di attività va scelto dall'elenco.");
+      return;
+    }
 
     setSaving(true);
     const payload = {
@@ -429,17 +433,20 @@ export default function Attivita({ dettaglioIniziale, onConsumaDettaglio, azione
 
           <div>
             <label className={labelClass}>Tipo di attività</label>
-            <select
+            <input
+              type="text"
+              list="tipi-attivita"
               value={form.tipo_attivita}
               onChange={(e) => setForm(f => ({ ...f, tipo_attivita: e.target.value }))}
+              onBlur={() => setForm(f => (
+                f.tipo_attivita && !TIPI_ATTIVITA.includes(f.tipo_attivita) ? { ...f, tipo_attivita: '' } : f
+              ))}
+              placeholder="Scegli dall'elenco…"
               className={inputClass}
-            >
-              <option value="">Seleziona…</option>
-              {form.tipo_attivita && !TIPI_ATTIVITA.includes(form.tipo_attivita) && (
-                <option value={form.tipo_attivita}>{form.tipo_attivita} (valore precedente)</option>
-              )}
-              {TIPI_ATTIVITA.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            />
+            <datalist id="tipi-attivita">
+              {TIPI_ATTIVITA.map((t) => <option key={t} value={t} />)}
+            </datalist>
           </div>
 
           <div>
