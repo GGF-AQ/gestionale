@@ -15,6 +15,7 @@ import {
   Check,
   ShieldCheck,
   UserX,
+  Upload,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useRole } from '@/lib/RoleContext';
@@ -23,6 +24,7 @@ import PageLoader from '@/components/PageLoader';
 import EsportaCsvButton from '@/components/EsportaCsvButton';
 import type { CsvColumn } from '@/lib/csv';
 import SchedaSocio from '@/components/SchedaSocio';
+import ImportaSociCsv from '@/components/ImportaSociCsv';
 
 type AttivoFilter = 'attivi' | 'non-attivi' | 'tutti';
 
@@ -79,6 +81,7 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
   const [filtroAttivo, setFiltroAttivo] = useState<AttivoFilter>('attivi');
   const [filtroAnno, setFiltroAnno] = useState('tutti');
 
+  const [importOpen, setImportOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>(emptyForm());
@@ -406,6 +409,11 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
 
   const modali = (
     <>
+      {/* Import soci da CSV (solo admin) */}
+      {importOpen && isAdmin && (
+        <ImportaSociCsv soci={soci} onClose={() => setImportOpen(false)} onFatto={load} />
+      )}
+
       {/* Modale modulo socio */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-4 bg-blu-logo/50 overflow-y-auto overscroll-contain">
@@ -829,6 +837,15 @@ export default function Soci({ onApriDettaglio, socioRichiesto, onConsumaSocio }
         <h3 className="text-base font-semibold text-blu-logo">Elenco soci</h3>
         <div className="flex gap-2 flex-wrap">
           <EsportaCsvButton righe={filtered} colonne={colonne} nomePagina="soci" disabled={loading || !!error} />
+          {isAdmin && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-blu-logo text-sm font-semibold shadow-sm hover:bg-giallo-sfondo transition whitespace-nowrap"
+            >
+              <Upload className="w-4 h-4" />
+              Importa CSV
+            </button>
+          )}
           {isAdmin && (
             <button
               onClick={openNew}

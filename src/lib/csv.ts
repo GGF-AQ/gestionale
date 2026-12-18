@@ -43,3 +43,49 @@ export const csvFileDate = (d: Date = new Date()) => {
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}${m}${day}`;
 };
+
+/* ── Lettura di un file CSV ── */
+
+export type SeparatoreCsv = ';' | ',' | '\t';
+
+/* Sceglie il separatore piu' usato nella prima riga (fuori dalle virgolette) */
+export function rilevaSeparatore(testo: string): SeparatoreCsv {
+  const prima = testo.replace(/^﻿/, '').split(/\r\n|\n|\r/, 1)[0] ?? '';
+  let inVirgolette = false;
+  const conta: Record<SeparatoreCsv, number> = { ';': 0, ',': 0, '\t': 0 };
+  for (const c of prima) {
+    if (c === '"') inVirgolette = !inVirgolette;
+    else if (!inVirgolette && (c === ';' || c === ',' || c === '\t')) conta[c] += 1;
+  }
+  if (conta[';'] >= conta[','] && conta[';'] >= conta['\t'] && conta[';'] > 0) return ';';
+  if (conta['\t'] > conta[','] && conta['\t'] > 0) return '\t';
+  if (conta[','] > 0) return ',';
+  return ';';
+}
+
+/* Legge il testo CSV in righe di celle: gestisce virgolette, separatori e "a capo" dentro le celle */
+export function leggiCsv(testo: string, separatore: SeparatoreCsv): string[][] {
+  const t = testo.replace(/^﻿/, '');
+  const righe: string[][] = [];
+  let riga: string[] = [];
+  let cella = '';
+  let inVirgolette = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inVirgolette) {
+      if (c === '"') {
+        if (t[i + 1] === '"') { cella += '"'; i++; } else inVirgolette = false;
+      } else cella += c;
+    } else if (c === '"') {
+      inVirgolette = true;
+    } else if (c === separatore) {
+      riga.push(cella); cella = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && t[i + 1] === '\n') i++;
+      riga.push(cella); cella = '';
+      righe.push(riga); riga = [];
+    } else cella += c;
+  }
+  if (cella !== '' || riga.length > 0) { riga.push(cella); righe.push(riga); }
+  return righe.filter((r) => r.some((x) => x.trim() !== ''));
+}
