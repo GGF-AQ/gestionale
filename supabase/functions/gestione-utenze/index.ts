@@ -242,6 +242,31 @@ Deno.serve(async (req: Request) => {
     }
 
     if (azione === 'revoca') {
+      // non si puo' revocare l'ultimo amministratore
+      const { data: bersaglio } = await admin
+        .from('profili_utenti')
+        .select('ruolo')
+        .eq('user_id', profiloSocio.user_id)
+        .maybeSingle();
+      if (bersaglio?.ruolo === 'admin') {
+        const { count: altriAdmin, error: contaError } = await admin
+          .from('profili_utenti')
+          .select('user_id', { count: 'exact', head: true })
+          .eq('ruolo', 'admin')
+          .neq('user_id', profiloSocio.user_id);
+        if (contaError) {
+          return new Response(JSON.stringify({ errore: contaError.message }), {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (!altriAdmin) {
+          return new Response(JSON.stringify({ errore: 'Deve restare almeno un amministratore.' }), {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
       const { error: delError } = await admin.auth.admin.deleteUser(profiloSocio.user_id);
       if (delError) {
         return new Response(JSON.stringify({ errore: delError.message }), {
