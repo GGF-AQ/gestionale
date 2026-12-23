@@ -11,6 +11,7 @@ import {
   ChevronsUpDown,
   RotateCcw,
   FileDown,
+  FileUp,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -18,6 +19,8 @@ import { supabase } from '@/lib/supabase';
 import type { MaterialeV, Tipologia, ArticoloOption } from '@/lib/types';
 import PageLoader from '@/components/PageLoader';
 import ArticoloDetail from '@/components/ArticoloDetail';
+import ImportaMagazzinoCsv from '@/components/ImportaMagazzinoCsv';
+import { useRole } from '@/lib/RoleContext';
 import EsportaCsvButton from '@/components/EsportaCsvButton';
 import type { CsvColumn } from '@/lib/csv';
 import type { MovimentoArticolo } from '@/components/MaterialeArticoloTab';
@@ -90,6 +93,10 @@ export default function Magazzino({ onNavigate, azione, onConsumaAzione }: Magaz
   const [sortDir, setSortDir] = useState<SortDir>('asc');
 
   const [selectedArticolo, setSelectedArticolo] = useState<MaterialeV | null>(null);
+
+  const { puo } = useRole();
+  const puoImportare = puo('articoli') && puo('carico_scarico');
+  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -329,10 +336,24 @@ export default function Magazzino({ onNavigate, azione, onConsumaAzione }: Magaz
 
   return (
     <div className="space-y-5">
+      {importOpen && puoImportare && (
+        <ImportaMagazzinoCsv tipologie={tipologie} onClose={() => setImportOpen(false)} onFatto={reloadMagazzino} />
+      )}
+
       {/* Barra superiore: titolo + PDF */}
       <div className="flex items-center justify-between gap-4">
         <h3 className="text-base font-semibold text-blu-logo">Inventario materiale</h3>
         <div className="flex gap-2 flex-wrap">
+          {puoImportare && (
+            <button
+              onClick={() => setImportOpen(true)}
+              disabled={loading || !!error}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-blu-logo text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
+            >
+              <FileUp className="w-4 h-4" />
+              Importa da CSV
+            </button>
+          )}
           <EsportaCsvButton righe={sorted} colonne={colonne} nomePagina="magazzino" disabled={loading || !!error || sorted.length === 0} />
           <button
             onClick={handlePrintPdf}

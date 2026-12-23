@@ -89,3 +89,14 @@ export function leggiCsv(testo: string, separatore: SeparatoreCsv): string[][] {
   if (cella !== '' || riga.length > 0) { riga.push(cella); righe.push(riga); }
   return righe.filter((r) => r.some((x) => x.trim() !== ''));
 }
+
+/* Confronto di intestazioni e valori: senza maiuscole e spazi doppi */
+export const norm = (s: string | null) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/* Sì/No scritto nei modi più comuni; undefined se vuoto o non riconosciuto */
+export const leggiSiNo = (v: string): boolean | undefined => {
+  const t = norm(v);
+  if (['si', 'sì', 's', 'x', '1', 'true', 'vero', 'yes', 'y'].includes(t)) return true;
+  if (['no', 'n', '0', 'false', 'falso'].includes(t)) return false;
+  return undefined;
+};

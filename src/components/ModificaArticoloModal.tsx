@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { MaterialeV, Tipologia } from '@/lib/types';
+import { ANCORAGGI, FORME, haLunghezza } from '@/lib/articoli';
 
 interface Props {
   open: boolean;
@@ -14,9 +15,6 @@ interface Props {
 const inputClass =
   'w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blu-logo/30 focus:border-blu-logo/40 transition';
 const labelClass = 'block text-sm font-medium text-blu-logo mb-1.5';
-
-const ANCORAGGI = ['vrillee', 'coudee', 'anello'] as const;
-const FORME = ['asimmetrico (D)', 'falsamaglia', 'simmetrico (ovale)', 'HMS (Pera)'] as const;
 
 export default function ModificaArticoloModal({ open, articolo, tipologie, onClose, onSaved }: Props) {
   const [tipologia, setTipologia] = useState('');
@@ -49,7 +47,7 @@ export default function ModificaArticoloModal({ open, articolo, tipologie, onClo
   if (!open) return null;
 
   const prefix = tipologia.slice(0, 3).toUpperCase();
-  const showLunghezza = prefix === 'CRD' || prefix === 'CDN' || prefix === 'FTT';
+  const showLunghezza = haLunghezza(prefix);
   const showAncoraggio = prefix === 'NCR';
   const showMoschettone = prefix === 'MSC';
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertCircle, Check, FileUp, Loader2, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { leggiCsv, rilevaSeparatore, type SeparatoreCsv } from '@/lib/csv';
+import { leggiCsv, leggiSiNo, norm, rilevaSeparatore, type SeparatoreCsv } from '@/lib/csv';
 import { selectClass } from '@/lib/ui';
 import type { SocioConRiservati, SocioRiservato } from '@/lib/types';
 
@@ -16,8 +16,6 @@ const CAMPI: { chiave: Campo; etichetta: string; obbligatorio?: boolean; alias: 
   { chiave: 'telefono', etichetta: 'Telefono', alias: ['telefono', 'cellulare', 'numero di telefono', 'numero telefono', 'tel'] },
   { chiave: 'nascita', etichetta: 'Data di nascita', alias: ['data di nascita', 'nascita', 'data nascita'] },
 ];
-
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 const MAPPA_VUOTA = Object.fromEntries(CAMPI.map((c) => [c.chiave, -1])) as Record<Campo, number>;
 
@@ -47,14 +45,6 @@ const riservatoDi = (s: SocioConRiservati): SocioRiservato | null => {
   const r = s.soci_riservati;
   if (!r) return null;
   return Array.isArray(r) ? (r[0] ?? null) : r;
-};
-
-const leggiAttivo = (v: string): boolean | undefined => {
-  const t = norm(v);
-  if (!t) return undefined;
-  if (['si', 'sì', 's', 'x', '1', 'true', 'vero', 'yes', 'y'].includes(t)) return true;
-  if (['no', 'n', '0', 'false', 'falso'].includes(t)) return false;
-  return undefined;
 };
 
 const leggiData = (v: string): string | null => {
@@ -155,7 +145,7 @@ export default function ImportaSociCsv({ soci, onClose, onFatto }: Props) {
         base.anno = a;
       }
       if (attivoTxt) {
-        const a = leggiAttivo(attivoTxt);
+        const a = leggiSiNo(attivoTxt);
         if (a === undefined) return errorea('Il campo Attivo deve essere Sì o No.');
         base.attivo = a;
       }

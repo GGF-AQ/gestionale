@@ -19,6 +19,7 @@ import type { CsvColumn } from '@/lib/csv';
 import type { AzioneRapida } from '@/lib/azioniRapide';
 import { perEtichettaArticolo } from '@/lib/ordinamento';
 import { useRole } from '@/lib/RoleContext';
+import { ANCORAGGI, computeAutoCode, FORME, haLunghezza } from '@/lib/articoli';
 
 type TipoFilter = 'tutti' | 'Carico' | 'Scarico';
 
@@ -77,29 +78,6 @@ const emptyArtForm = (): ArtFormState => ({
   manualCodeEdit: false,
 });
 
-const computeAutoCode = (form: ArtFormState): string => {
-  if (!form.codice_tipologia || !form.anno_fabbricazione) return '';
-  const prefix = form.codice_tipologia.slice(0, 3).toUpperCase();
-  let suffix = 'DPI';
-  if (prefix === 'CRD' || prefix === 'CDN' || prefix === 'FTT') {
-    const len = parseInt(form.lunghezza_corda || '0', 10);
-    suffix = String(isNaN(len) ? 0 : Math.max(0, len)).padStart(3, '0');
-  } else if (prefix === 'NCR') {
-    if (form.tipo_ancoraggio === 'anello') suffix = 'NLL';
-    else if (form.tipo_ancoraggio === 'coudee') suffix = 'CDE';
-    else if (form.tipo_ancoraggio === 'vrillee') suffix = 'VRL';
-    else suffix = '';
-  } else if (prefix === 'MSC') {
-    let letter = '';
-    if (form.forma_moschettone === 'asimmetrico (D)') letter = 'D';
-    else if (form.forma_moschettone === 'falsamaglia') letter = 'F';
-    else if (form.forma_moschettone === 'HMS (Pera)') letter = 'P';
-    else if (form.forma_moschettone === 'simmetrico (ovale)') letter = 'O';
-    const safety = form.sicura_moschettone === true ? 'SG' : form.sicura_moschettone === false ? 'NG' : '';
-    suffix = letter + safety;
-  }
-  return form.codice_tipologia + suffix + form.anno_fabbricazione;
-};
 interface CaricoScaricoProps {
   azione?: AzioneRapida | null;
   onConsumaAzione?: () => void;
@@ -202,7 +180,7 @@ export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScarico
   }, [articoli]);
 
   const artPrefix = artForm.codice_tipologia.slice(0, 3).toUpperCase();
-  const showLunghezza = artPrefix === 'CRD' || artPrefix === 'CDN' || artPrefix === 'FTT';
+  const showLunghezza = haLunghezza(artPrefix);
   const showAncoraggio = artPrefix === 'NCR';
   const showMoschettone = artPrefix === 'MSC';
 
@@ -846,7 +824,7 @@ export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScarico
                 <div>
                   <label className={labelClass}>Tipo di ancoraggio <span className="text-red-500">*</span></label>
                   <div className="flex gap-2">
-                    {(['vrillee', 'coudee', 'anello'] as const).map(t => (
+                    {ANCORAGGI.map(t => (
                       <button
                         key={t}
                         type="button"
@@ -870,7 +848,7 @@ export default function CaricoScarico({ azione, onConsumaAzione }: CaricoScarico
                   <div>
                     <label className={labelClass}>Forma del moschettone <span className="text-red-500">*</span></label>
                     <div className="flex flex-wrap gap-2">
-                      {(['asimmetrico (D)', 'falsamaglia', 'simmetrico (ovale)', 'HMS (Pera)'] as const).map(f => (
+                      {FORME.map(f => (
                         <button
                           key={f}
                           type="button"
