@@ -83,23 +83,10 @@ export default function ImportaMagazzinoCsv({ tipologie, onClose, onFatto }: Pro
     // una riga alla volta: l'inventario si importa una volta sola, meglio semplice che veloce
     for (const r of nuovi) {
       const art = r.articolo!;
-      const { error } = await supabase.from('materiale').insert(art);
+      // articolo e carico nella stessa transazione (database/migrazioni/008)
+      const { error } = await supabase.rpc('importa_articolo', { p_articolo: art, p_quantita: r.quantita, p_data: data });
       if (error) { errori.push(`Riga ${r.numero}: ${error.message}`); continue; }
-      if (r.quantita > 0) {
-        const mov = await supabase.from('carico_scarico_magazzino').insert({
-          carico_scarico: 'Carico',
-          codice_articolo: art.codice_articolo,
-          pezzi_nuovi: r.quantita,
-          data_carico: data,
-        });
-        if (mov.error) {
-          // senza il carico l'articolo si toglie, così ripetendo l'import la riga viene rifatta
-          const via = await supabase.from('materiale').delete().eq('codice_articolo', art.codice_articolo);
-          errori.push(`Riga ${r.numero}: ${mov.error.message}${via.error ? ` (articolo ${art.codice_articolo} creato senza quantità: registrala da Carico/Scarico)` : ''}`);
-          continue;
-        }
-        caricati += r.quantita;
-      }
+      caricati += r.quantita;
       creati += 1;
     }
     setLavoro(false);

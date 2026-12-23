@@ -12,6 +12,7 @@ Le migrazioni qui sotto servono a chi ha **già** un database creato con una ver
 | `005_permessi_funzione_utenze.sql` | GGFAQ | Permessi per la funzione gestione-utenze |
 | `006_carico_scarico_modifica.sql` | GGFAQ | Permesso separato per modificare/eliminare carico e scarico |
 | `007_registro_attivita.sql` | GGFAQ | Registro delle attivita' (solo admin), conservato 2 anni |
+| `008_import_magazzino.sql` | GGFAQ | Funzione per l'import del magazzino: articolo e carico iniziale insieme |
 
 Per aggiornare un database esistente:
 
